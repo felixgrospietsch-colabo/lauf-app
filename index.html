@@ -9,23 +9,26 @@
 <meta name="theme-color" content="#0b1220">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
 <title>Lauf-App</title>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<link rel="stylesheet" href="leaflet.css">
 <style>
 :root{--bg:#0b1220;--card:#151f33;--card2:#1c2a45;--tx:#eef3ff;--mut:#8da0c4;--ac:#2ee6a6;--ac2:#4da3ff;--warn:#ffb020;--bad:#ff5d6c;--r:16px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overscroll-behavior:none}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
-main{flex:1;overflow:auto;padding:0 16px 16px;-webkit-overflow-scrolling:touch}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overscroll-behavior:none;touch-action:manipulation}
+button,input,select{touch-action:manipulation}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,select{-webkit-user-select:auto;user-select:auto}
+main{flex:1;overflow:auto;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
 .tab{display:none}.tab.on{display:block}
-nav{display:flex;background:#0e1730;border-top:1px solid #22304f;padding-bottom:env(safe-area-inset-bottom)}
+nav{display:flex;background:#0e1730;border-top:1px solid #22304f;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 2px 8px;font-size:11px}
 nav button b{display:block;font-size:20px;font-weight:400}
 nav button.on{color:var(--ac)}
 h1{font-size:22px;margin:14px 0 6px}h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
 #map{height:36vh;min-height:220px;border-radius:var(--r);margin:10px 0;background:#10192b}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:var(--card);border-radius:var(--r);padding:12px 14px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{background:var(--card);border-radius:var(--r);padding:12px 14px;overflow:hidden}
 .tile .l{font-size:12px;color:var(--mut)}.tile .v{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
 .tile .u{font-size:13px;color:var(--mut);margin-left:4px;font-weight:400}
 .tile.big{grid-column:span 2}.tile.big .v{font-size:44px}
@@ -33,6 +36,9 @@ h1{font-size:22px;margin:14px 0 6px}h2{font-size:15px;margin:18px 0 8px;color:va
 button.b{flex:1;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;background:var(--card2);color:var(--tx)}
 button.go{background:var(--ac);color:#04281d}button.stop{background:var(--bad);color:#2b0509}
 button.sm{padding:9px 12px;font-size:14px;flex:none}
+#bStart,#bPause,#bStop,#bResume{min-height:56px}
+.hold{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--p:0}
+#bStop.hold{background:linear-gradient(90deg,#b8202f calc(var(--p)*100%),var(--bad) 0)}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #22304f}
 .row:last-child{border:0}
 input[type=number],input[type=text],select{background:#0e1730;color:var(--tx);border:1px solid #2b3b5e;border-radius:10px;padding:9px;font-size:16px;width:90px}
@@ -48,28 +54,63 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
 .z0{background:#44516e;color:#fff!important}.z1{background:#7bd0ff}.z2{background:#2ee6a6}.z3{background:#ffd447}.z4{background:#ff9a3d}.z5{background:#ff5d6c}
 #stepinfo{background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;display:none}
 .pill{background:#0e1730;border-radius:20px;padding:3px 10px;font-size:12px;color:var(--mut)}
+.stat{font-size:14px;margin:6px 0;padding:8px 12px;border-radius:12px;background:var(--card)}
+.stat.ok{color:#04281d;background:var(--ac)}.stat.mid{color:#2b1c00;background:var(--warn)}.stat.bad{color:#fff;background:#b8202f}.stat.off{color:var(--mut)}
+#simTag{display:none;background:#b8202f;color:#fff;font-weight:700;text-align:center;border-radius:10px;padding:6px;margin:8px 0}
+.check{background:#13314a;border:1px solid var(--ac2);border-radius:var(--r);padding:10px 14px;margin:10px 0}
+.check ol{margin:6px 0;padding-left:20px;line-height:1.5;font-size:14px}
+.ovl{position:fixed;inset:0;z-index:3000;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;padding:16px max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.ovl[hidden]{display:none}
+#lock{top:auto;background:rgba(11,18,32,.96);border-top:1px solid #22304f;padding-top:6px}
+body.locked main *{pointer-events:none}body.locked main{pointer-events:auto}
+#lock p{text-align:center;color:#fff;text-shadow:0 1px 3px #000;font-size:14px;margin:6px 0}
+#bUnlock{flex:none;min-height:64px;font-size:19px;background:linear-gradient(90deg,var(--ac) calc(var(--p)*100%),#1c2a45 0);color:#fff;border:2px solid var(--ac)}
+#dlg{background:rgba(0,0,0,.6);justify-content:center}
+#dlg .dbox{background:var(--card);border-radius:var(--r);padding:18px;font-size:18px;text-align:center}
+#dlg .dbox button{min-height:56px}
+/* running mode */
+body.running #t-run>h1,body.running #bMap,body.running #hrBox,body.running nav{display:none}
+body.running #map{height:26vh;min-height:150px}
+body.running .tile .v{font-size:38px}body.running .tile.big .v{font-size:60px}
+body.running .tile .l{font-size:14px;color:#c3d0ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.running .tile[data-id=zone] .v{font-size:24px}body.running .tile .u{font-size:12px;margin-left:2px}
+body.running main{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
+/* running: values right under the map, status lines below the buttons */
+body.running #t-run{display:flex;flex-direction:column}
+body.running #simTag{order:0}body.running #stepinfo{order:1}body.running #map{order:2;margin-top:6px}body.running #tiles{order:3}
+body.running #runBtns{order:4}body.running #gpsInfo{order:5}body.running #wakeInfo{order:6}body.running #sayRow{order:7}body.running #hrBox,body.running #resumeRow{order:8}
+body.running .stat{font-size:12px;padding:5px 10px}
 </style>
 </head>
 <body>
 <main>
 <section class="tab on" id="t-run">
   <h1>Lauf</h1>
+  <div id="simTag">SIMULATION – kein echtes GPS</div>
   <div id="stepinfo"></div>
   <div id="map"></div>
-  <div class="btns">
+  <p class="stat off" id="gpsInfo">GPS: sucht …</p>
+  <p class="stat off" id="wakeInfo" style="display:none"></p>
+  <div class="btns" id="resumeRow" style="display:none">
+    <button class="b go" id="bResume">Lauf fortsetzen</button>
+    <button class="b sm" id="bDiscard">Verwerfen</button>
+  </div>
+  <div class="btns" id="runBtns">
     <button class="b go" id="bStart">Start</button>
-    <button class="b sm" id="bPause" style="display:none">Pause</button>
-    <button class="b stop sm" id="bStop" style="display:none">Ende</button>
+    <button class="b" id="bPause" style="display:none">Pause</button>
+    <button class="b stop hold" id="bStop" style="display:none">Ende</button>
+    <button class="b sm" id="bLock" style="display:none" aria-label="Sperren">🔒</button>
   </div>
   <div class="grid" id="tiles"></div>
+  <div id="hrBox">
   <h2>Puls</h2>
   <div class="card">
     <div class="row"><span>Puls von Hand (Prototyp)</span>
       <span><button class="b sm" id="hrM">−</button> <input type="number" id="hrIn" value="0" min="0" max="230" style="width:72px"> <button class="b sm" id="hrP">+</button></span></div>
     <p class="note">Im Browser kommt der Puls nicht automatisch von der Apple Watch oder den AirPods. Das geht erst mit der nativen App. Die Zone rechnet trotzdem mit.</p>
   </div>
-  <div class="btns"><button class="b sm" id="bSay">Jetzt ansagen</button><button class="b sm" id="bMap">Karte: Satellit</button></div>
-  <p class="note" id="gpsInfo">GPS: bereit</p>
+  </div>
+  <div class="btns" id="sayRow"><button class="b sm" id="bSay">Jetzt ansagen</button><button class="b sm" id="bMap">Karte: Satellit</button></div>
 </section>
 
 <section class="tab" id="t-plan">
@@ -97,6 +138,17 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
 
 <section class="tab" id="t-set">
   <h1>Einstellungen</h1>
+  <div class="check">
+    <b>Vor dem Lauf</b>
+    <ol>
+      <li>iPhone: Einstellungen → Anzeige &amp; Helligkeit → Automatische Sperre → <b>Nie</b>.</li>
+      <li>Stromsparmodus <b>aus</b>.</li>
+      <li>iPhone auf <b>Klingeln</b> stellen (Schalter/Aktionstaste nicht auf Stumm).</li>
+      <li>AirPods verbinden und „Jetzt ansagen“ testen.</li>
+      <li>Auf <b>grünes GPS</b> warten, dann Start.</li>
+      <li>Während des Laufs: Bildschirm anlassen, App nicht verlassen. Bei gesperrtem Bildschirm stoppt das GPS.</li>
+    </ol>
+  </div>
   <h2>Ansagen</h2>
   <div class="card">
     <div class="row"><span>Ansagen an</span><input type="checkbox" id="voiceOn"></div>
@@ -107,11 +159,13 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
   <div class="card" id="annList"></div>
   <h2>Anzeige im Lauf</h2>
   <div class="card" id="showList"></div>
+  <p class="note">Puls, Ø Puls und Zone erscheinen erst, wenn ein Puls eingetragen ist.</p>
   <h2>Puls</h2>
   <div class="card"><div class="row"><span>Maximalpuls</span><input type="number" id="maxHr" min="120" max="230"></div></div>
   <h2>Test</h2>
   <div class="card"><div class="row"><span>Simulierter Lauf (ohne GPS)</span><input type="checkbox" id="sim"></div></div>
-  <p class="note">Simulation: läuft einen Kreis mit Tempo und Puls aus dem Computer. Zum Ausprobieren der Ansagen und des Plans.</p>
+  <p class="note">Simulation: läuft einen Kreis mit Tempo und Puls aus dem Computer. Zum Ausprobieren der Ansagen und des Plans. Für den echten Lauf ausschalten.</p>
+  <p class="note" id="ver">Version: 12.12.2026, 02:38 Uhr</p>
 </section>
 
 <section class="tab" id="t-ach">
@@ -143,17 +197,27 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
   <button data-t="set"><b>⚙️</b>Einstellungen</button>
 </nav>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<div class="ovl" id="lock" hidden>
+  <p>Gesperrt – schützt vor Fehltippern</p>
+  <button class="b hold" id="bUnlock">Halten zum Entsperren</button>
+</div>
+<div class="ovl" id="dlg" hidden>
+  <div class="dbox"><p id="dlgT">Lauf beenden?</p>
+    <div class="btns"><button class="b" id="dlgNo">Weiterlaufen</button><button class="b stop" id="dlgYes">Beenden</button></div></div>
+</div>
+
+<script src="leaflet.js"></script>
 <script>
 (function(){
 'use strict';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){console.warn('Speichern fehlgeschlagen: '+k,e)}}};
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- settings ---------- */
 const DEF={maxHr:190,voiceOn:true,annMode:'dist',annEvery:1,
-  announce:{dist:1,time:1,curPace:1,avgPace:1,curSpeed:0,avgSpeed:0,splitPace:0,splitSpeed:0,hr:1,avgHr:0,zone:1},
-  show:{dist:1,time:1,curPace:1,avgPace:1,curSpeed:1,avgSpeed:0,splitPace:1,splitSpeed:0,hr:1,avgHr:1,zone:1},
+  announce:{dist:1,time:1,curPace:1,avgPace:1,curSpeed:0,avgSpeed:0,splitPace:0,splitSpeed:0,kmPace:0,hr:1,avgHr:0,zone:1},
+  show:{dist:1,time:1,curPace:1,avgPace:1,curSpeed:1,avgSpeed:0,splitPace:1,splitSpeed:0,kmPace:1,hr:1,avgHr:1,zone:1},
   sim:false,sat:true,plan:{goalKm:0,reps:1,steps:[]}};
 const cfg=Object.assign({},DEF,LS.get('cfg',{}));
 cfg.announce=Object.assign({},DEF.announce,cfg.announce);cfg.show=Object.assign({},DEF.show,cfg.show);
@@ -164,14 +228,19 @@ const METRICS=[
  ['dist','Distanz'],['time','Zeit'],['curPace','Aktuelles Tempo'],['avgPace','Durchschnittstempo'],
  ['curSpeed','Aktuelle Geschwindigkeit'],['avgSpeed','Durchschnittsgeschwindigkeit'],
  ['splitPace','Zwischentempo (letzter km)'],['splitSpeed','Zwischengeschwindigkeit (letzter km)'],
+ ['kmPace','Tempo laufender km'],
  ['hr','Aktueller Puls'],['avgHr','Durchschnittspuls'],['zone','Herzfrequenzzone']];
+const HR_IDS=['hr','avgHr','zone'];
+const SHORT={curPace:'Tempo',avgPace:'Ø Tempo',curSpeed:'Geschwindigkeit',avgSpeed:'Ø Geschwindigkeit',splitPace:'Tempo letzter km',splitSpeed:'km/h letzter km',kmPace:'Tempo dieser km',hr:'Puls',avgHr:'Ø Puls',zone:'Pulszone'}; // tile labels
 const ZN=['–','Erholung','Grundlage','Tempo','Schwelle','Maximal'];
 
 /* ---------- state ---------- */
-let S=null; // run state
+let S=null; // run state (plain data only, persisted)
 const hist=LS.get('hist',[]);
 const prof=LS.get('prof',{xp:0,days:[]});
-let map,layerSat,layerStr,line,dot,watchId=null,simTimer=null,tickTimer=null,wake=null;
+let map=null,layerSat,layerStr,line,dot,mapOk=false;
+let watchId=null,simTimer=null,tickTimer=null,saveTimer=null,wake=null;
+let lastFix=null,gpsLost=false,lastWatchRestart=0,runWall=0,lastTickWall=0,hiddenAt=0,centered=false,speedRejects=0;
 
 /* ---------- helpers ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -180,19 +249,55 @@ function paceOf(ms){if(!(ms>0.3))return null;return 1000/ms}
 function fmtPace(sk){if(!sk||sk>3599)return '–';let m=Math.floor(sk/60),s=Math.round(sk%60);if(s===60){m++;s=0}return m+':'+pad(s)}
 function sayPace(sk){if(!sk||sk>3599)return 'unbekannt';let m=Math.floor(sk/60),s=Math.round(sk%60);if(s===60){m++;s=0}return m+' Minuten '+s+' Sekunden pro Kilometer'}
 function sayDur(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
-  return (h?h+(h===1?' Stunde ':' Stunden '):'')+(m?m+(m===1?' Minute ':' Minuten '):'')+(r&&!h?r+' Sekunden':'')}
+  const p=[];if(h)p.push(h+(h===1?' Stunde':' Stunden'));if(m)p.push(m+(m===1?' Minute':' Minuten'));if(r&&!h||!p.length)p.push(r+(r===1?' Sekunde':' Sekunden'));return p.join(' ')}
 const kmh=ms=>(ms*3.6).toFixed(1).replace('.',',');
 const zoneOf=hr=>{if(!(hr>0))return 0;const p=hr/cfg.maxHr;return p<.6?1:p<.7?2:p<.8?3:p<.9?4:5};
 function hav(a,b,c,d){const R=6371000,t=x=>x*Math.PI/180,dl=t(c-a),dn=t(d-b);
   const h=Math.sin(dl/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
+const dayKey=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); // local date
 
-/* ---------- speech ---------- */
-let voice=null;
-function pickVoice(){const v=(window.speechSynthesis&&speechSynthesis.getVoices())||[];voice=v.find(x=>x.lang&&x.lang.startsWith('de'))||null}
-if(window.speechSynthesis){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
-function say(t){S&&S.log&&S.log.push(t);window.__lastSay=t;
-  if(!cfg.voiceOn||!window.speechSynthesis)return;
-  try{const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';if(voice)u.voice=voice;u.rate=1.0;speechSynthesis.speak(u)}catch(e){}}
+/* ---------- speech (iOS hardened) ---------- */
+const VPREF=['Anna','Petra','Markus','Viktor','Helena','Martin','Yannick'];
+let voice=null,speakSince=0,lastCancel=0,lastQueued=0;
+const utts=new Set(); // our queued + speaking utterances (also keeps references: iOS garbage-collection bug)
+function pickVoice(){
+  const all=((window.speechSynthesis&&speechSynthesis.getVoices())||[]).filter(v=>v.lang&&v.lang.replace('_','-').toLowerCase().startsWith('de'));
+  const score=v=>{const i=VPREF.findIndex(n=>v.name.includes(n));if(i<0)return -1;return (/premium|erweitert|enhanced|verbessert/i.test(v.name)?100:0)+(10-i)};
+  const best=all.filter(v=>score(v)>=0).sort((a,b)=>score(b)-score(a))[0];
+  voice=best||null; // null -> system default voice with lang de-DE
+}
+if(window.speechSynthesis){pickVoice();try{speechSynthesis.addEventListener('voiceschanged',pickVoice)}catch(e){speechSynthesis.onvoiceschanged=pickVoice}}
+function cancelSpeech(){if(!window.speechSynthesis)return;try{speechSynthesis.cancel()}catch(e){}lastCancel=Date.now();speakSince=0;utts.clear()}
+function logSay(t){if(S){S.log=S.log||[];S.log.push(t);if(S.log.length>50)S.log.splice(0,S.log.length-50)}window.__lastSay=t}
+const prioQueued=()=>[...utts].some(u=>u.__prio);
+// prio: section change, pause/continue, end, goal, warnings -> always spoken, queued one after another.
+// Periodic ones are dropped while anything is queued; returns false then, so the caller retries later.
+function say(t,prio){
+  if(!t)return true;
+  if(!cfg.voiceOn||!window.speechSynthesis){logSay(t);return true}
+  const ss=speechSynthesis;
+  try{
+    if(ss.paused)ss.resume();
+    if(utts.size&&speakSince&&Date.now()-speakSince>60000)cancelSpeech();
+    const busy=utts.size>0||((ss.speaking||ss.pending)&&Date.now()-lastCancel>300);
+    if(busy&&!prio){window.__dropped=(window.__dropped||0)+1;return false}
+    if(busy&&!prioQueued())cancelSpeech(); // only a periodic announcement is talking: cut it short
+    const u=new SpeechSynthesisUtterance(t);u.lang='de-DE';if(voice)u.voice=voice;u.rate=1.0;u.__prio=!!prio;
+    u.onstart=()=>{speakSince=Date.now()};
+    u.onend=u.onerror=()=>{if(!utts.delete(u))return;speakSince=utts.size?Date.now():0};
+    utts.add(u);lastQueued=Date.now();if(!speakSince)speakSince=Date.now();
+    logSay(t);
+    const go=()=>{if(!utts.has(u))return;try{if(ss.paused)ss.resume();ss.speak(u)}catch(e){console.warn('Sprachausgabe',e);utts.delete(u)}};
+    const wait=150-(Date.now()-lastCancel); // speak slightly after a cancel (iOS)
+    if(wait>0)setTimeout(go,wait);else go();
+    return true;
+  }catch(e){console.warn('Sprachausgabe',e);return false}
+}
+setInterval(()=>{if(!window.speechSynthesis)return;const ss=speechSynthesis,now=Date.now();
+  try{if(ss.paused)ss.resume();
+    if(utts.size&&speakSince&&now-speakSince>60000){console.warn('Sprachausgabe hing, abgebrochen');cancelSpeech()}
+    else if(utts.size&&!ss.speaking&&!ss.pending&&now-lastQueued>3000){utts.clear();speakSince=0} // lost end events
+  }catch(e){}},3000);
 
 /* ---------- metrics ---------- */
 function elapsed(){if(!S)return 0;const n=S.pausedAt||Date.now();return (n-S.t0-S.pausedMs)/1000}
@@ -200,12 +305,14 @@ function calc(){
   const el=elapsed(),d=S?S.dist:0,pts=S?S.pts:[];
   let cur=0;
   if(pts.length>1){const last=pts[pts.length-1];
-    if(Date.now()-last.t<12000){let ref=pts[0];for(let i=pts.length-1;i>=0;i--){if(last.t-pts[i].t>=15000){ref=pts[i];break}}
+    if(Date.now()-last.t<12000){let ref=pts[0];
+      for(let i=pts.length-1;i>=0;i--){if(last.t-pts[i].t>=15000||pts[i].gap){ref=pts[i];break}} // window never crosses a gap
       const dt=(last.t-ref.t)/1000;if(dt>2)cur=(last.d-ref.d)/dt}}
   const avg=el>5&&d>10?d/el:0;
   const sp=S&&S.splits.length?1000/S.splits[S.splits.length-1]:avg;
+  let kp=0;if(S){const dk=d-S.splits.length*1000,tk=el-S.lastSplitEl;if(dk>=30&&tk>5)kp=dk/tk}
   const hr=S?S.hr:0,ahr=S&&S.hrN?S.hrSum/S.hrN:0;
-  return {el,d,cur,avg,sp,hr,ahr,z:zoneOf(hr)};
+  return {el,d,cur,avg,sp,kp,hr,ahr,z:zoneOf(hr)};
 }
 function disp(id,c){
   switch(id){
@@ -217,6 +324,7 @@ function disp(id,c){
    case'avgSpeed':return[kmh(c.avg),'km/h'];
    case'splitPace':return[fmtPace(paceOf(c.sp)),'min/km'];
    case'splitSpeed':return[kmh(c.sp),'km/h'];
+   case'kmPace':return[fmtPace(paceOf(c.kp)),'min/km'];
    case'hr':return[c.hr>0?Math.round(c.hr):'–','bpm'];
    case'avgHr':return[c.ahr>0?Math.round(c.ahr):'–','bpm'];
    case'zone':return[c.z?'Z'+c.z+' '+ZN[c.z]:'–',''];
@@ -231,132 +339,306 @@ function speakTxt(id,c){
    case'avgSpeed':return 'Durchschnittsgeschwindigkeit '+kmh(c.avg)+' Kilometer pro Stunde';
    case'splitPace':return 'Zwischentempo '+sayPace(paceOf(c.sp));
    case'splitSpeed':return 'Zwischengeschwindigkeit '+kmh(c.sp)+' Kilometer pro Stunde';
+   case'kmPace':return c.kp>0?'Tempo laufender Kilometer '+sayPace(paceOf(c.kp)):'';
    case'hr':return c.hr>0?'Puls '+Math.round(c.hr):'';
    case'avgHr':return c.ahr>0?'Durchschnittspuls '+Math.round(c.ahr):'';
    case'zone':return c.z?'Pulszone '+c.z+', '+ZN[c.z]:'';
   }}
-function announce(){const c=calc();const t=METRICS.filter(m=>cfg.announce[m[0]]).map(m=>speakTxt(m[0],c)).filter(Boolean);
-  if(t.length)say(t.join('. ')+'.')}
+function announce(prio){const c=calc();const t=METRICS.filter(m=>cfg.announce[m[0]]).map(m=>speakTxt(m[0],c)).filter(Boolean);
+  return t.length?say(t.join('. ')+'.',prio):true}
 
-/* ---------- map ---------- */
+/* ---------- map (optional: app works without it) ---------- */
+function mapDo(fn){if(!mapOk)return;try{fn()}catch(e){console.warn('Karte',e)}}
 function initMap(){
-  map=L.map('map',{zoomControl:false,attributionControl:true}).setView([52.52,13.405],16);
-  layerSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri World Imagery'});
-  layerStr=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
-  (cfg.sat?layerSat:layerStr).addTo(map);
-  line=L.polyline([],{color:'#2ee6a6',weight:5}).addTo(map);
-  dot=L.circleMarker([52.52,13.405],{radius:8,color:'#fff',weight:3,fillColor:'#4da3ff',fillOpacity:1}).addTo(map);
+  try{
+    if(!window.L)throw new Error('Leaflet fehlt');
+    map=L.map('map',{zoomControl:false,attributionControl:true}).setView([52.52,13.405],16);
+    layerSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri World Imagery'});
+    layerStr=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+    (cfg.sat?layerSat:layerStr).addTo(map);
+    line=L.polyline([],{color:'#2ee6a6',weight:5}).addTo(map);
+    dot=L.circleMarker([52.52,13.405],{radius:8,color:'#fff',weight:3,fillColor:'#4da3ff',fillOpacity:1}).addTo(map);
+    mapOk=true;
+  }catch(e){console.warn('Karte nicht verfügbar',e);mapOk=false;$('#map').innerHTML='<p class="note" style="padding:14px">Karte nicht verfügbar. Die Messung läuft trotzdem.</p>';$('#map').style.minHeight='0';$('#map').style.height='auto'}
   $('#bMap').textContent='Karte: '+(cfg.sat?'Satellit':'Straße');
 }
-$('#bMap').onclick=()=>{cfg.sat=!cfg.sat;save();map.removeLayer(cfg.sat?layerStr:layerSat);(cfg.sat?layerSat:layerStr).addTo(map);$('#bMap').textContent='Karte: '+(cfg.sat?'Satellit':'Straße')};
+$('#bMap').onclick=()=>{cfg.sat=!cfg.sat;save();mapDo(()=>{map.removeLayer(cfg.sat?layerStr:layerSat);(cfg.sat?layerSat:layerStr).addTo(map)});$('#bMap').textContent='Karte: '+(cfg.sat?'Satellit':'Straße')};
+function segsOf(pts){const out=[];let cur=null;pts.forEach(p=>{if(!cur||p.gap){cur=[];out.push(cur)}cur.push([p.lat,p.lon])});return out}
+function drawTrack(){mapDo(()=>{line.setLatLngs(S?segsOf(S.pts):[]);const l=S&&S.pts[S.pts.length-1];if(l){dot.setLatLng([l.lat,l.lon]);map.panTo([l.lat,l.lon])}})}
 
 /* ---------- gps ---------- */
 function addPt(lat,lon,acc,t){
   if(!S||S.pausedAt)return;
   const last=S.pts[S.pts.length-1];
-  if(last){const d=hav(last.lat,last.lon,lat,lon),dt=(t-last.t)/1000;
-    if(d<3)return; if(dt>0&&d/dt>12)return;
-    S.dist+=d;}
-  S.pts.push({lat,lon,t,d:S.dist});
-  line.addLatLng([lat,lon]);dot.setLatLng([lat,lon]);map.panTo([lat,lon],{animate:true});
+  if(!last&&acc>(elapsed()>20?35:20))return; // first point precise, relaxed after 20 s (forest)
+  if(last&&acc>35)return;
+  let gap=false;
+  if(!last||S.gapNext){gap=!!last}
+  else{
+    const d=hav(last.lat,last.lon,lat,lon),dt=(t-last.t)/1000;
+    if(d<Math.max(3,Math.min(acc,20)*0.5))return;
+    if(dt<=0||d/dt>8){if(++speedRejects<5)return;gap=true} // persistent jump -> new segment
+  }
+  speedRejects=0;
+  const el=elapsed();
+  if(last&&!gap){
+    const d=hav(last.lat,last.lon,lat,lon),d0=S.dist;S.dist+=d;
+    // km splits: interpolate boundary with run time (several boundaries per step possible)
+    while(S.dist>=(S.splits.length+1)*1000){
+      const B=(S.splits.length+1)*1000,f=(B-d0)/(S.dist-d0),elB=last.el+f*(el-last.el);
+      S.splits.push(Math.max(120,elB-S.lastSplitEl));S.lastSplitEl=elB}
+  }
+  const p={lat,lon,t,el,d:S.dist};if(gap)p.gap=1;
+  S.pts.push(p);S.gapNext=false;
+  mapDo(()=>{
+    if(gap)line.setLatLngs(segsOf(S.pts));
+    else{const ls=line.getLatLngs();line.addLatLng([lat,lon],ls.length&&Array.isArray(ls[0])?ls[ls.length-1]:ls)}
+    dot.setLatLng([lat,lon]);map.panTo([lat,lon],{animate:true})});
 }
-function onPos(p){const a=p.coords.accuracy;$('#gpsInfo').textContent='GPS: Genauigkeit '+Math.round(a)+' m';
-  if(a>30)return;addPt(p.coords.latitude,p.coords.longitude,a,p.timestamp||Date.now())}
-function startGps(){
-  if(cfg.sim){startSim();return}
+function gpsColor(a){return a<=20?'ok':a<=50?'mid':'bad'}
+function showGps(){
+  const el=$('#gpsInfo');
+  if(S&&S.sim){el.className='stat mid';el.textContent='GPS: Simulation';return}
+  if(!lastFix){el.className='stat off';if(!/Fehler|erlauben/.test(el.textContent))el.textContent='GPS: sucht …';return}
+  const age=Date.now()-lastFix.t,a=Math.round(lastFix.acc);
+  if(age>15000){el.className='stat bad';el.textContent='GPS: kein Signal seit '+Math.round(age/1000)+' s';return}
+  const c=gpsColor(a);el.className='stat '+c;
+  el.textContent='GPS: '+(c==='ok'?'gut':c==='mid'?'mittel':'schwach')+' (± '+a+' m)'+(c==='ok'?' – bereit':'')+
+    (a>100?' – Bitte iPhone-Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites (bzw. Lauf) → „Genauer Standort“ einschalten.':'');
+}
+function onPos(p){
+  const c=p.coords,now=Date.now();
+  lastFix={lat:c.latitude,lon:c.longitude,acc:c.accuracy,t:now};gpsLost=false;showGps();
+  if(!S){mapDo(()=>{dot.setLatLng([c.latitude,c.longitude]);if(!centered&&c.accuracy<=100){centered=true;map.setView([c.latitude,c.longitude],17)}});return}
+  if(S.sim)return;
+  addPt(c.latitude,c.longitude,c.accuracy,now); // Date.now() instead of p.timestamp
+}
+function onGpsErr(e){const el=$('#gpsInfo');
+  if(e&&e.code===1){el.className='stat bad';el.textContent='GPS-Fehler: Standort nicht erlaubt. Bitte Standort für Safari bzw. die Lauf-App erlauben.'}
+  else if(!lastFix){el.className='stat off';el.textContent='GPS: sucht … ('+(e&&e.message||'kein Signal')+')'}}
+function watchGps(){
   if(!navigator.geolocation){$('#gpsInfo').textContent='GPS: nicht verfügbar';return}
-  watchId=navigator.geolocation.watchPosition(onPos,e=>{$('#gpsInfo').textContent='GPS-Fehler: '+e.message+' (Standort für Safari erlauben)'},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  try{if(watchId!=null)navigator.geolocation.clearWatch(watchId)}catch(e){}
+  watchId=navigator.geolocation.watchPosition(onPos,onGpsErr,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  lastWatchRestart=Date.now();
 }
 function startSim(){
-  const c=map.getCenter();let lat=c.lat,lon=c.lng,h=0,t=Date.now();
-  $('#gpsInfo').textContent='GPS: Simulation';
-  addPt(lat,lon,5,t);
-  const step=Math.max(1,window.__simSpeed||1); // time multiplier for tests
+  let lat=52.52,lon=13.405;
+  if(mapOk){try{const c=map.getCenter();lat=c.lat;lon=c.lng}catch(e){}}else if(lastFix){lat=lastFix.lat;lon=lastFix.lon}
+  let h=0,t=Date.now();
+  const lp=S.pts[S.pts.length-1];if(lp){lat=lp.lat;lon=lp.lon;t=Math.max(t,lp.t)}
+  showGps();
+  if(!lp)addPt(lat,lon,5,t);
   simTimer=setInterval(()=>{
+    if(!S)return;
+    const step=Math.max(1,window.__simSpeed||1); // time multiplier for tests
     for(let i=0;i<step;i++){
       const v=3.0+0.5*Math.sin(t/20000);h+=0.02;t+=1000;
       lat+=v*Math.cos(h)/111320;lon+=v*Math.sin(h)/(111320*Math.cos(lat*Math.PI/180));
-      if(S&&!S.pausedAt){ if(window.__simSpeed){S.t0-=1000} }
+      if(!S.pausedAt&&window.__simSpeed)S.t0-=1000;
       addPt(lat,lon,5,t);
     }
     if(!S.manual){const z=Math.min(1,elapsed()/600);S.hr=Math.round(110+60*z+6*Math.sin(elapsed()/15));$('#hrIn').value=S.hr}
   },1000);
 }
-function stopGps(){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}if(simTimer){clearInterval(simTimer);simTimer=null}}
+function stopSim(){if(simTimer){clearInterval(simTimer);simTimer=null}}
+
+/* ---------- wake lock ---------- */
+function wakeUi(ok){const el=$('#wakeInfo');if(!S){el.style.display='none';return}el.style.display='';
+  if(ok){el.className='stat ok';el.textContent='Bildschirm bleibt an ✓'}
+  else{el.className='stat bad';el.textContent='Achtung: Bildschirm kann ausgehen. Bitte: Einstellungen → Anzeige & Helligkeit → Automatische Sperre → Nie.'}}
+async function keepAwake(){
+  if(!S)return;
+  if(!('wakeLock' in navigator)){wakeUi(false);return}
+  try{
+    if(wake&&!wake.released){wakeUi(true);return}
+    wake=await navigator.wakeLock.request('screen');wakeUi(true);
+    wake.addEventListener('release',()=>{wakeUi(false);if(S&&document.visibilityState==='visible')setTimeout(keepAwake,1000)});
+  }catch(e){console.warn('Wake Lock',e);wakeUi(false)}
+}
+
+/* ---------- persistence ---------- */
+function saveRun(){if(!S)return;try{S.savedAt=Date.now();localStorage.setItem('run',JSON.stringify(S))}catch(e){console.warn('Lauf konnte nicht gesichert werden',e)}}
+function clearRun(){try{localStorage.removeItem('run')}catch(e){console.warn('Lauf-Sicherung nicht gelöscht',e)}}
+function savedRun(){const r=LS.get('run',null);if(!r||!r.savedAt||!Array.isArray(r.pts))return null;
+  if(Date.now()-r.savedAt>6*3600e3){clearRun();return null}return r}
+function offerResume(){const r=savedRun();$('#resumeRow').style.display=r?'':'none';
+  if(r)$('#bResume').textContent='Lauf fortsetzen ('+(r.dist/1000).toFixed(2).replace('.',',')+' km)'}
 
 /* ---------- run control ---------- */
-async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(S&&document.visibilityState==='visible')keepAwake()});
 function flatSteps(){const p=cfg.plan,out=[];for(let r=0;r<(p.reps||1);r++)p.steps.forEach(s=>out.push(s));return out}
+function setRunUi(on){
+  document.body.classList.toggle('running',on);
+  $('#bStart').style.display=on?'none':'';$('#bPause').style.display=on?'':'none';$('#bStop').style.display=on?'':'none';$('#bLock').style.display=on?'':'none';
+  $('#simTag').style.display=on&&S&&S.sim?'block':'none';
+  if(on){$('#resumeRow').style.display='none';show('run')}
+  else{$('#stepinfo').style.display='none';$('#wakeInfo').style.display='none';$('#bPause').textContent='Pause'}
+  buildTiles();
+  setTimeout(()=>mapDo(()=>map.invalidateSize()),60);
+}
+function beginLoops(){
+  clearInterval(tickTimer);clearInterval(saveTimer);
+  runWall=Date.now();lastTickWall=Date.now();
+  tickTimer=setInterval(tick,1000);saveTimer=setInterval(saveRun,5000);
+}
 function start(){
   S={t0:Date.now(),pausedMs:0,pausedAt:0,dist:0,pts:[],splits:[],lastSplitEl:0,hr:+$('#hrIn').value||0,manual:false,hrSum:0,hrN:0,
-     nextAnn:cfg.annEvery*(cfg.annMode==='dist'?1000:60),steps:flatSteps(),si:-1,stepT0:0,stepD0:0,hrCue:0,goalDone:false,log:[]};
-  line.setLatLngs([]);
-  $('#bStart').style.display='none';$('#bPause').style.display='';$('#bStop').style.display='';
+     nextAnn:cfg.annEvery*(cfg.annMode==='dist'?1000:60),steps:flatSteps(),si:-1,stepT0:0,stepD0:0,hrCue:0,goalDone:false,log:[],sim:!!cfg.sim,gapNext:false};
+  mapDo(()=>line.setLatLngs([]));
+  setRunUi(true);lock();
   keepAwake();
-  say('Los geht’s.');
-  startGps();
+  say('Los geht’s.',true);
+  if(S.sim){say('Achtung, Simulation ist an.',true);startSim()}
+  else{
+    if(lastFix&&Date.now()-lastFix.t<15000)addPt(lastFix.lat,lastFix.lon,lastFix.acc,Date.now()); // same 15 s as the GPS light
+    else say('Noch kein GPS. Bitte kurz warten.',true);
+    if(watchId==null)watchGps();
+  }
   if(S.steps.length)startStep(0);
-  tickTimer=setInterval(tick,1000);tick();
+  beginLoops();tick();saveRun();
 }
-function startStep(i){S.si=i;S.stepT0=elapsed();S.stepD0=S.dist;const s=S.steps[i];
-  say('Abschnitt '+(i+1)+' von '+S.steps.length+': '+s.label+', '+(s.kind==='time'?sayDur(s.val):Math.round(s.val)+' Meter')+(s.hrLo&&s.hrHi?', Puls '+s.hrLo+' bis '+s.hrHi:''))}
+function resume(){
+  const r=savedRun();if(!r)return offerResume();
+  S=r;S.log=(S.log||[]).slice(-50);
+  const dead=Date.now()-(S.savedAt||Date.now());
+  if(!S.pausedAt)S.pausedMs+=dead; // dead phase counts as pause
+  S.gapNext=true;                  // next GPS point starts a new segment
+  setRunUi(true);lock();drawTrack();
+  keepAwake();
+  say('Lauf fortgesetzt. Achtung: Die Aufzeichnung war unterbrochen.',true);
+  if(S.pausedAt)$('#bPause').textContent='Weiter';
+  if(S.sim){say('Achtung, Simulation ist an.',true);startSim()}else watchGps();
+  beginLoops();tick();saveRun();
+}
+function stepText(i){const s=S.steps[i];return 'Abschnitt '+(i+1)+' von '+S.steps.length+': '+s.label+', '+(s.kind==='time'?sayDur(s.val):Math.round(s.val)+' Meter')+(s.hrLo&&s.hrHi?', Puls '+s.hrLo+' bis '+s.hrHi:'')}
+function startStep(i){S.si=i;S.stepT0=elapsed();S.stepD0=S.dist;S.hrCues=0;say(stepText(i),true)}
 function engine(c){
   const info=$('#stepinfo');
   if(!S.steps.length){info.style.display='none';return}
   info.style.display='block';
+  // skip missed sections silently, announce only the current one; time sections chain without drift
+  let moved=false;
+  while(S.si<S.steps.length){
+    const s=S.steps[S.si],prog=s.kind==='time'?c.el-S.stepT0:S.dist-S.stepD0;
+    if(prog<s.val)break;
+    if(s.kind==='time'){S.stepT0+=s.val;S.stepD0=S.dist}else{S.stepD0+=s.val;S.stepT0=c.el}
+    S.si++;S.hrCues=0;moved=true;
+  }
+  if(moved){if(S.si<S.steps.length)say(stepText(S.si),true);else say('Training beendet. Gut gemacht.',true)}
   if(S.si>=S.steps.length){info.textContent='Training beendet';return}
-  const s=S.steps[S.si],prog=s.kind==='time'?c.el-S.stepT0:S.dist-S.stepD0;
-  const rest=Math.max(0,s.val-prog);
-  info.innerHTML='<b>Abschnitt '+(S.si+1)+'/'+S.steps.length+': '+s.label+'</b> · noch '+(s.kind==='time'?fmtT(rest):Math.round(rest)+' m')+(s.hrLo&&s.hrHi?' · Puls '+s.hrLo+'–'+s.hrHi:'');
-  if(prog>=s.val){if(S.si+1<S.steps.length)startStep(S.si+1);else{S.si=S.steps.length;say('Training beendet. Gut gemacht.')}return}
-  if(s.hrLo&&s.hrHi&&c.hr>0&&c.el-S.hrCue>30){
-    if(c.hr<s.hrLo){S.hrCue=c.el;say('Puls zu niedrig. Etwas schneller.')}
-    else if(c.hr>s.hrHi){S.hrCue=c.el;say('Puls zu hoch. Etwas langsamer.')}}
+  const s=S.steps[S.si],prog=s.kind==='time'?c.el-S.stepT0:S.dist-S.stepD0,rest=Math.max(0,s.val-prog);
+  info.innerHTML='<b>Abschnitt '+(S.si+1)+'/'+S.steps.length+': '+esc(s.label)+'</b> · noch '+(s.kind==='time'?fmtT(rest):Math.round(rest)+' m')+(s.hrLo&&s.hrHi?' · Puls '+esc(s.hrLo)+'–'+esc(s.hrHi):'');
+  // pulse hints: first after 20 s in the section, then every 30 s, at most 3 per section
+  if(s.hrLo&&s.hrHi&&c.hr>0&&(S.hrCues||0)<3&&c.el-S.stepT0>=20&&c.el-S.hrCue>30){
+    const txt=c.hr<s.hrLo?'Puls zu niedrig. Etwas schneller.':c.hr>s.hrHi?'Puls zu hoch. Etwas langsamer.':'';
+    if(txt&&say(txt)){S.hrCue=c.el;S.hrCues=(S.hrCues||0)+1}}
+}
+function interrupted(away){
+  if(!S)return;
+  if(!S.pausedAt&&away>0)S.pausedMs+=away; // gap counts as pause, like after an app restart
+  S.gapNext=true;
+  if(!S.sim)watchGps();
+  if(!S.pausedAt)say('Achtung: Die Aufzeichnung war unterbrochen.',true);
+  saveRun();
 }
 function tick(){
   if(!S)return;
+  const now=Date.now();
+  if(lastTickWall&&now-lastTickWall>10000&&!hiddenAt)interrupted(now-lastTickWall-1000); // JS was frozen
+  lastTickWall=now;
   const c=calc();
   if(!S.pausedAt&&S.hr>0){S.hrSum+=S.hr;S.hrN++}
-  while(S.dist>=(S.splits.length+1)*1000){S.splits.push(Math.max(1,c.el-S.lastSplitEl));S.lastSplitEl=c.el}
   if(!S.pausedAt){
-    if(cfg.annMode==='dist'){if(S.dist>=S.nextAnn){announce();S.nextAnn+=cfg.annEvery*1000}}
-    else if(c.el>=S.nextAnn){announce();S.nextAnn+=cfg.annEvery*60}
-    engine(c);
-    if(cfg.plan.goalKm>0&&!S.goalDone&&S.dist>=cfg.plan.goalKm*1000){S.goalDone=true;say('Ziel erreicht: '+String(cfg.plan.goalKm).replace('.',',')+' Kilometer.')}
+    engine(c); // section changes first (priority), periodic announcement afterwards
+    // catch up: push nextAnn beyond current value, announce only once; if dropped (speech busy) retry next tick
+    const dm=cfg.annMode==='dist',cur=dm?S.dist:c.el,st=Math.max(.1,cfg.annEvery)*(dm?1000:60);
+    if(cur>=S.nextAnn&&announce()){while(S.nextAnn<=cur)S.nextAnn+=st}
+    if(cfg.plan.goalKm>0&&!S.goalDone&&S.dist>=cfg.plan.goalKm*1000){S.goalDone=true;say('Ziel erreicht: '+String(cfg.plan.goalKm).replace('.',',')+' Kilometer.',true)}
+    if(!S.sim){const ref=Math.max(lastFix?lastFix.t:0,runWall);
+      if(now-ref>15000){
+        if(!gpsLost){gpsLost=true;say('GPS-Signal verloren.',true)}
+        if(now-lastWatchRestart>15000)watchGps();
+      }}
   }
+  showGps();
   render(c);
 }
 function render(c){
-  $$('#tiles .tile').forEach(t=>{const id=t.dataset.id;const [v,u]=disp(id,c);
-    const e=t.querySelector('.v');
-    if(id==='zone'){e.innerHTML='<span id="zone" class="z'+c.z+'">'+v+'</span>'}else e.innerHTML=v+(u?'<span class="u">'+u+'</span>':'')});
+  const noHr=!(c.hr>0||c.ahr>0);
+  $$('#tiles .tile').forEach(t=>{const id=t.dataset.id;
+    if(HR_IDS.includes(id))t.style.display=noHr?'none':'';
+    const [v,u]=disp(id,c);const e=t.querySelector('.v');
+    if(id==='zone'){e.innerHTML='<span id="zone" class="z'+c.z+'">'+esc(v)+'</span>'}else e.innerHTML=esc(v)+(u?'<span class="u">'+esc(u)+'</span>':'')});
 }
 function buildTiles(){
   const box=$('#tiles');box.innerHTML='';
   METRICS.filter(m=>cfg.show[m[0]]).forEach((m,i)=>{const d=document.createElement('div');d.className='tile'+(i===0?' big':'');d.dataset.id=m[0];
-    d.innerHTML='<div class="l">'+m[1]+'</div><div class="v">–</div>';box.appendChild(d)});
+    d.innerHTML='<div class="l">'+esc(SHORT[m[0]]||m[1])+'</div><div class="v">–</div>';box.appendChild(d)});
   render(calc());
 }
-$('#bStart').onclick=start;
-$('#bPause').onclick=()=>{if(!S)return;if(S.pausedAt){S.pausedMs+=Date.now()-S.pausedAt;S.pausedAt=0;$('#bPause').textContent='Pause';say('Weiter.')}else{S.pausedAt=Date.now();$('#bPause').textContent='Weiter';say('Pause.')}};
-$('#bStop').onclick=finish;
-$('#bSay').onclick=()=>{if(S)announce();else say('Das ist ein Test der Ansage. Distanz 5,00 Kilometer. Aktuelles Tempo 5 Minuten 30 Sekunden pro Kilometer.')};
+function togglePause(){if(!S)return;
+  if(S.pausedAt){S.pausedMs+=Date.now()-S.pausedAt;S.pausedAt=0;S.gapNext=true;$('#bPause').textContent='Pause';say('Weiter.',true)}
+  else{S.pausedAt=Date.now();$('#bPause').textContent='Weiter';say('Pause.',true)}
+  saveRun()}
 function finish(){
   if(!S)return;
-  const c=calc();stopGps();clearInterval(tickTimer);try{wake&&wake.release()}catch(e){}
-  say('Lauf beendet. '+speakTxt('dist',c)+'. '+speakTxt('time',c)+'.');
+  hideDlg();
+  const c=calc();stopSim();clearInterval(tickTimer);clearInterval(saveTimer);
+  say('Lauf beendet. '+speakTxt('dist',c)+'. '+speakTxt('time',c)+'.',true);
   const km=c.d/1000,xp=Math.round(km*10+c.el/60);
-  const rec={date:new Date().toISOString(),dist:c.d,time:c.el,avg:c.avg,ahr:c.ahr,xp,track:S.pts.filter((p,i)=>i%5===0).map(p=>[+p.lat.toFixed(5),+p.lon.toFixed(5)]),plan:S.steps.length>0};
+  const now=new Date();
+  const rec={date:now.toISOString(),dist:c.d,time:c.el,avg:c.avg,ahr:c.ahr,xp,track:S.pts.filter((p,i)=>i%5===0).map(p=>[+p.lat.toFixed(5),+p.lon.toFixed(5)]),plan:S.steps.length>0};
   if(c.d>50){hist.unshift(rec);hist.length=Math.min(hist.length,60);LS.set('hist',hist);
-    prof.xp+=xp;const day=rec.date.slice(0,10);if(!prof.days.includes(day))prof.days.push(day);LS.set('prof',prof)}
-  S=null;
-  $('#bStart').style.display='';$('#bPause').style.display='none';$('#bStop').style.display='none';$('#bPause').textContent='Pause';$('#stepinfo').style.display='none';
+    prof.xp+=xp;const day=dayKey(now);if(!prof.days.includes(day))prof.days.push(day);LS.set('prof',prof)}
+  if(S.sim){$('#hrIn').value=0}
+  S=null;clearRun();
+  try{wake&&wake.release()}catch(e){}wake=null;
+  unlock();setRunUi(false);
   renderHist();renderAch();show('his');
 }
+
+/* ---------- lock overlay, hold buttons, dialog ---------- */
+function holdable(el,ms,onDone){
+  let tm=null,t0=0,raf=0;
+  const prog=()=>{if(!tm)return;el.style.setProperty('--p',Math.min(1,(Date.now()-t0)/ms));raf=requestAnimationFrame(prog)};
+  const end=()=>{if(tm)clearTimeout(tm);tm=null;cancelAnimationFrame(raf);el.style.setProperty('--p',0)};
+  const begin=()=>{if(tm)return;t0=Date.now();tm=setTimeout(()=>{end();el.__held=clickGuard=Date.now();onDone()},ms);prog()};
+  if(window.PointerEvent){el.addEventListener('pointerdown',begin);['pointerup','pointercancel','pointerleave'].forEach(t=>el.addEventListener(t,end))}
+  el.addEventListener('touchstart',begin,{passive:true});['touchend','touchcancel'].forEach(t=>el.addEventListener(t,end));
+  el.addEventListener('mousedown',begin);['mouseup','mouseleave'].forEach(t=>el.addEventListener(t,end));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+let clickGuard=0; // swallow the ghost click when a finger lifts after a completed hold
+document.addEventListener('click',e=>{if(Date.now()-clickGuard<700){e.stopPropagation();e.preventDefault()}},true);
+function lock(){$('#lock').hidden=false;document.body.classList.add('locked')}
+function unlock(){$('#lock').hidden=true;document.body.classList.remove('locked')}
+holdable($('#bUnlock'),1500,unlock);
+$('#bLock').onclick=lock;
+let dlgCb=null;
+function ask(text,yes,cb){$('#dlgT').textContent=text;$('#dlgYes').textContent=yes;dlgCb=cb;$('#dlg').hidden=false}
+function hideDlg(){$('#dlg').hidden=true;dlgCb=null}
+$('#dlgNo').onclick=hideDlg;
+$('#dlgYes').onclick=()=>{const f=dlgCb;hideDlg();f&&f()};
+holdable($('#bStop'),1500,finish);
+$('#bStop').onclick=()=>{if(Date.now()-($('#bStop').__held||0)<1000)return;ask('Lauf beenden?','Beenden',finish)};
+$('#bStart').onclick=()=>{if(savedRun())ask('Gesicherten Lauf verwerfen und neu starten?','Neu starten',()=>{clearRun();start()});else start()};
+$('#bResume').onclick=resume;
+$('#bDiscard').onclick=()=>ask('Gesicherten Lauf verwerfen?','Verwerfen',()=>{clearRun();offerResume()});
+$('#bPause').onclick=togglePause;
+$('#bSay').onclick=()=>{if(S)announce(true);else say('Das ist ein Test der Ansage. Distanz 5,00 Kilometer. Aktuelles Tempo 5 Minuten 30 Sekunden pro Kilometer.',true)};
 $('#hrIn').oninput=()=>{if(S){S.hr=+$('#hrIn').value||0;S.manual=true}};
 $('#hrP').onclick=()=>{$('#hrIn').value=(+$('#hrIn').value||0)+1;$('#hrIn').oninput()};
 $('#hrM').onclick=()=>{$('#hrIn').value=Math.max(0,(+$('#hrIn').value||0)-1);$('#hrIn').oninput()};
+
+/* ---------- lifecycle ---------- */
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){hiddenAt=Date.now();saveRun();return}
+  cancelSpeech(); // iOS: stale speech queue after returning
+  const away=hiddenAt?Date.now()-hiddenAt:0;hiddenAt=0;lastTickWall=Date.now();
+  if(away>10000){if(S)interrupted(away);else watchGps()}
+  if(S)keepAwake();
+});
+window.addEventListener('pagehide',saveRun);
 
 /* ---------- plan ---------- */
 function renderPlan(){
@@ -364,7 +646,7 @@ function renderPlan(){
   const box=$('#steps');box.innerHTML='';
   if(!cfg.plan.steps.length)box.innerHTML='<p class="note">Noch kein Plan. Ohne Plan läufst du frei.</p>';
   cfg.plan.steps.forEach((s,i)=>{const d=document.createElement('div');d.className='step';
-    d.innerHTML='<span>'+(i+1)+'. '+s.label+' · '+(s.kind==='time'?sayDur(s.val):s.val+' m')+(s.hrLo&&s.hrHi?' · Puls '+s.hrLo+'–'+s.hrHi:'')+'</span><button class="b sm" data-i="'+i+'">✕</button>';
+    d.innerHTML='<span>'+(i+1)+'. '+esc(s.label)+' · '+(s.kind==='time'?sayDur(s.val):esc(s.val)+' m')+(s.hrLo&&s.hrHi?' · Puls '+esc(s.hrLo)+'–'+esc(s.hrHi):'')+'</span><button class="b sm" data-i="'+i+'">✕</button>';
     box.appendChild(d)});
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.plan.steps.splice(+b.dataset.i,1);save();renderPlan()});
 }
@@ -384,11 +666,11 @@ function renderSet(){
   [['#annList','announce'],['#showList','show']].forEach(([sel,key])=>{
     const box=$(sel);box.innerHTML='';
     METRICS.forEach(m=>{const r=document.createElement('div');r.className='row';
-      r.innerHTML='<span>'+m[1]+'</span><input type="checkbox" '+(cfg[key][m[0]]?'checked':'')+'>';
+      r.innerHTML='<span>'+esc(m[1])+'</span><input type="checkbox" '+(cfg[key][m[0]]?'checked':'')+'>';
       r.querySelector('input').onchange=e=>{cfg[key][m[0]]=e.target.checked?1:0;save();if(key==='show')buildTiles()};
       box.appendChild(r)})});
 }
-$('#voiceOn').onchange=e=>{cfg.voiceOn=e.target.checked;save()};
+$('#voiceOn').onchange=e=>{cfg.voiceOn=e.target.checked;save();if(!cfg.voiceOn)cancelSpeech()};
 $('#annMode').onchange=e=>{cfg.annMode=e.target.value;save()};
 $('#annEvery').onchange=e=>{cfg.annEvery=Math.max(.1,+e.target.value||1);save()};
 $('#maxHr').onchange=e=>{cfg.maxHr=Math.max(120,Math.min(230,+e.target.value||190));save()};
@@ -401,37 +683,38 @@ const BADGES=[
  ['🌍','50 km gesamt',()=>total()>=50000],['⚡','Tempo unter 5:00',()=>hist.some(h=>h.dist>=1000&&1000/h.avg<300)],['🏅','Level 5',()=>level().n>=5]];
 const total=()=>hist.reduce((a,h)=>a+h.dist,0);
 function level(){const n=Math.floor(Math.sqrt(prof.xp/50))+1;const lo=50*(n-1)**2,hi=50*n**2;return{n,p:(prof.xp-lo)/(hi-lo)}}
-function streak(){const ds=[...new Set(prof.days)].sort().reverse();let s=0,d=new Date();d.setHours(12);
-  if(!ds.includes(d.toISOString().slice(0,10)))d.setDate(d.getDate()-1);
-  while(ds.includes(d.toISOString().slice(0,10))){s++;d.setDate(d.getDate()-1)}return s}
+function streak(){const ds=new Set(prof.days);let s=0;const d=new Date();d.setHours(12,0,0,0);
+  if(!ds.has(dayKey(d)))d.setDate(d.getDate()-1);
+  while(ds.has(dayKey(d))){s++;d.setDate(d.getDate()-1)}return s}
 function weekRuns(){const w=Date.now()-7*864e5;return hist.filter(h=>new Date(h.date).getTime()>=w)}
 function renderAch(){
   const L=level();$('#lvl').textContent='Level '+L.n;$('#xp').textContent=prof.xp+' XP';$('#xpbar').style.width=Math.round(L.p*100)+'%';
   $('#streak').textContent='Serie: '+streak()+' Tage in Folge · Gesamt: '+(total()/1000).toFixed(1).replace('.',',')+' km';
   const wr=weekRuns(),wk=wr.reduce((a,h)=>a+h.dist,0)/1000;
   const ch=[['20 km in dieser Woche',Math.min(1,wk/20),wk.toFixed(1).replace('.',',')+' / 20 km'],['3 Läufe in dieser Woche',Math.min(1,wr.length/3),wr.length+' / 3'],['1 Intervalltraining',wr.some(h=>h.plan)?1:0,wr.some(h=>h.plan)?'geschafft':'offen']];
-  $('#chal').innerHTML=ch.map(c=>'<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between"><span>'+c[0]+(c[1]>=1?' ✅':'')+'</span><span class="pill">'+c[2]+'</span></div><div class="bar"><div style="width:'+Math.round(c[1]*100)+'%"></div></div></div>').join('');
-  $('#badges').innerHTML=BADGES.map(b=>'<div class="badge '+(b[2]()?'got':'')+'"><i>'+b[0]+'</i>'+b[1]+'</div>').join('');
+  $('#chal').innerHTML=ch.map(c=>'<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between"><span>'+esc(c[0])+(c[1]>=1?' ✅':'')+'</span><span class="pill">'+esc(c[2])+'</span></div><div class="bar"><div style="width:'+Math.round(c[1]*100)+'%"></div></div></div>').join('');
+  $('#badges').innerHTML=BADGES.map(b=>'<div class="badge '+(b[2]()?'got':'')+'"><i>'+b[0]+'</i>'+esc(b[1])+'</div>').join('');
   const others=[['Anna (Beispiel)',38.2],['Ben (Beispiel)',27.5],['Clara (Beispiel)',16.9],['Dario (Beispiel)',9.4]];
   const me=['Du',wk];const all=others.concat([me]).sort((a,b)=>b[1]-a[1]);
-  $('#board').innerHTML=all.map((r,i)=>'<div class="row"><span>'+(i+1)+'. '+(r[0]==='Du'?'<b>Du</b>':r[0])+'</span><span>'+r[1].toFixed(1).replace('.',',')+' km</span></div>').join('');
+  $('#board').innerHTML=all.map((r,i)=>'<div class="row"><span>'+(i+1)+'. '+(r[0]==='Du'?'<b>Du</b>':esc(r[0]))+'</span><span>'+r[1].toFixed(1).replace('.',',')+' km</span></div>').join('');
 }
 function renderHist(){
   const box=$('#hist');
   if(!hist.length){box.innerHTML='<p class="note">Noch keine Läufe gespeichert.</p>';return}
-  box.innerHTML=hist.map(h=>{const d=new Date(h.date);return '<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between"><b>'+d.toLocaleDateString('de-DE')+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+'</b><span class="pill">+'+h.xp+' XP</span></div><div class="note">'+(h.dist/1000).toFixed(2).replace('.',',')+' km · '+fmtT(h.time)+' · Ø '+fmtPace(paceOf(h.avg))+' min/km'+(h.ahr>0?' · Ø Puls '+Math.round(h.ahr):'')+(h.plan?' · Training':'')+'</div></div>'}).join('');
+  box.innerHTML=hist.map(h=>{const d=new Date(h.date);return '<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between"><b>'+d.toLocaleDateString('de-DE')+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+'</b><span class="pill">+'+esc(h.xp)+' XP</span></div><div class="note">'+(h.dist/1000).toFixed(2).replace('.',',')+' km · '+fmtT(h.time)+' · Ø '+fmtPace(paceOf(h.avg))+' min/km'+(h.ahr>0?' · Ø Puls '+Math.round(h.ahr):'')+(h.plan?' · Training':'')+'</div></div>'}).join('');
 }
 
 /* ---------- tabs ---------- */
 function show(t){$$('.tab').forEach(e=>e.classList.toggle('on',e.id==='t-'+t));$$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
-  if(t==='run')setTimeout(()=>map.invalidateSize(),50);if(t==='ach')renderAch()}
+  if(t==='run')setTimeout(()=>mapDo(()=>map.invalidateSize()),50);if(t==='ach')renderAch()}
 $$('nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
 
 /* ---------- init ---------- */
-initMap();buildTiles();renderPlan();renderSet();renderAch();renderHist();
-// try to centre the map on the user once
-if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{map.setView([p.coords.latitude,p.coords.longitude],17);dot.setLatLng([p.coords.latitude,p.coords.longitude])},()=>{},{timeout:8000});
-window.__lauf={get S(){return S},cfg,calc,announce,hist,prof,start,finish};
+initMap();buildTiles();renderPlan();renderSet();renderAch();renderHist();offerResume();
+watchGps(); // start early: GPS light and map before the run
+setInterval(()=>{if(!S)showGps()},2000);
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(e=>console.warn('Service Worker',e));
+window.__lauf={get S(){return S},cfg,calc,announce,hist,prof,start,finish,resume,saveRun,say,togglePause,get mapOk(){return mapOk}};
 })();
 </script>
 </body>
