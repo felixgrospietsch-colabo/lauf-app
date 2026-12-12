@@ -1,5 +1,5 @@
 // Small offline helper: network first for the app's own files, cache as fallback.
-const VERSION = 'lauf-2026-12-12-0238';
+const VERSION = 'lauf-2026-12-12-1130';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'leaflet.js', 'leaflet.css'];
 
 self.addEventListener('install', e => {

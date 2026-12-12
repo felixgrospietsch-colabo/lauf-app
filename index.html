@@ -4,89 +4,218 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lauf">
-<meta name="theme-color" content="#0b1220">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Zehnkampf">
+<meta name="application-name" content="Alltagszehnkampf">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#F2F2F7">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<title>Lauf-App</title>
+<title>Alltagszehnkampf</title>
 <link rel="stylesheet" href="leaflet.css">
 <style>
-:root{--bg:#0b1220;--card:#151f33;--card2:#1c2a45;--tx:#eef3ff;--mut:#8da0c4;--ac:#2ee6a6;--ac2:#4da3ff;--warn:#ffb020;--bad:#ff5d6c;--r:16px}
+/* ---------- tokens (iOS system colors) ---------- */
+:root{
+  color-scheme:light dark;
+  --bg:#F2F2F7;--card:#FFFFFF;--fill:rgba(118,118,128,.12);--fill2:rgba(118,118,128,.20);
+  --tx:#000000;--mut:rgba(60,60,67,.62);--sep:rgba(60,60,67,.22);
+  --blue:#007AFF;--blue-press:#0040DD;--blue-tint:rgba(0,122,255,.12);
+  --green:#34C759;--green-tx:#248A3D;--green-tint:rgba(52,199,89,.16);
+  --red:#FF3B30;--red-press:#C4241B;--red-tint:rgba(255,59,48,.13);
+  --orange:#FF9500;--orange-tx:#C93400;--orange-tint:rgba(255,149,0,.16);
+  --bar:rgba(249,249,249,.78);--ovl:rgba(0,0,0,.32);--elev:#FFFFFF;
+  --r:12px;--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",sans-serif;
+  --num:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,sans-serif;
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#000000;--card:#1C1C1E;--fill:rgba(118,118,128,.24);--fill2:rgba(118,118,128,.32);
+  --tx:#FFFFFF;--mut:rgba(235,235,245,.62);--sep:rgba(84,84,88,.6);
+  --blue:#0A84FF;--blue-press:#0060DF;--blue-tint:rgba(10,132,255,.2);
+  --green:#30D158;--green-tx:#30D158;--green-tint:rgba(48,209,88,.18);
+  --red:#FF453A;--red-press:#C8281F;--red-tint:rgba(255,69,58,.2);
+  --orange:#FF9F0A;--orange-tx:#FF9F0A;--orange-tint:rgba(255,159,10,.2);
+  --bar:rgba(22,22,24,.78);--ovl:rgba(0,0,0,.6);--elev:#2C2C2E;
+}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;overscroll-behavior:none;touch-action:manipulation}
-button,input,select{touch-action:manipulation}
-body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font-family:var(--font);font-size:17px;line-height:1.3;letter-spacing:-.01em;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased}
+button,input,select{touch-action:manipulation;font-family:inherit}
+body{display:flex;flex-direction:column;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,select{-webkit-user-select:auto;user-select:auto}
-main{flex:1;overflow:auto;padding:0 max(16px,env(safe-area-inset-right)) 16px max(16px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch}
+main{flex:1;overflow:auto;padding:env(safe-area-inset-top) max(16px,env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .tab{display:none}.tab.on{display:block}
-nav{display:flex;background:#0e1730;border-top:1px solid #22304f;padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-nav button{flex:1;background:none;border:0;color:var(--mut);padding:10px 2px 8px;font-size:11px}
-nav button b{display:block;font-size:20px;font-weight:400}
-nav button.on{color:var(--ac)}
-h1{font-size:22px;margin:14px 0 6px}h2{font-size:15px;margin:18px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
-#map{height:36vh;min-height:220px;border-radius:var(--r);margin:10px 0;background:#10192b}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.tile{background:var(--card);border-radius:var(--r);padding:12px 14px;overflow:hidden}
-.tile .l{font-size:12px;color:var(--mut)}.tile .v{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
-.tile .u{font-size:13px;color:var(--mut);margin-left:4px;font-weight:400}
-.tile.big{grid-column:span 2}.tile.big .v{font-size:44px}
-.btns{display:flex;gap:10px;margin:12px 0}
-button.b{flex:1;border:0;border-radius:14px;padding:16px;font-size:17px;font-weight:700;background:var(--card2);color:var(--tx)}
-button.go{background:var(--ac);color:#04281d}button.stop{background:var(--bad);color:#2b0509}
-button.sm{padding:9px 12px;font-size:14px;flex:none}
-#bStart,#bPause,#bStop,#bResume{min-height:56px}
-.hold{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--p:0}
-#bStop.hold{background:linear-gradient(90deg,#b8202f calc(var(--p)*100%),var(--bad) 0)}
-.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #22304f}
+@media (prefers-reduced-motion:no-preference){.tab.on{animation:fade .18s var(--ease)}@keyframes fade{from{opacity:.4}to{opacity:1}}}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- typography ---------- */
+h1{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.01em;margin:12px 4px 8px}
+.eyebrow{font-size:13px;font-weight:600;color:var(--blue);text-transform:uppercase;letter-spacing:.04em;margin:16px 4px -6px}
+h2{font-size:20px;line-height:25px;font-weight:700;margin:28px 4px 8px;letter-spacing:.01em}
+.note{color:var(--mut);font-size:13px;line-height:18px;margin:8px 16px}
+
+/* ---------- tab bar ---------- */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:1000;display:flex;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:0;color:#8E8E93;padding:7px 0 5px;min-height:50px;font-size:10px;font-weight:500;letter-spacing:.01em}
+nav button svg.i{width:26px;height:26px;stroke-width:1.7}
+nav button.on{color:var(--blue)}
+nav button.on svg.i{stroke-width:2.1}
+
+/* ---------- grouped lists ---------- */
+.card{background:var(--card);border-radius:var(--r);padding:0 16px;margin:8px 0;overflow:hidden}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;padding:6px 0;border-bottom:.5px solid var(--sep);font-size:17px}
 .row:last-child{border:0}
-input[type=number],input[type=text],select{background:#0e1730;color:var(--tx);border:1px solid #2b3b5e;border-radius:10px;padding:9px;font-size:16px;width:90px}
-input[type=text]{width:130px}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--ac)}
-.card{background:var(--card);border-radius:var(--r);padding:6px 14px;margin:8px 0}
-.note{color:var(--mut);font-size:13px;line-height:1.4;margin:6px 0}
-.step{background:var(--card2);border-radius:12px;padding:10px 12px;margin:6px 0;display:flex;justify-content:space-between;align-items:center;font-size:15px}
-.badge{display:inline-flex;flex-direction:column;align-items:center;width:30%;margin:6px 1.5%;padding:10px 4px;background:var(--card);border-radius:14px;font-size:11px;text-align:center;color:var(--mut)}
-.badge i{font-style:normal;font-size:30px;filter:grayscale(1);opacity:.35}.badge.got{color:var(--tx)}.badge.got i{filter:none;opacity:1}
-.bar{height:10px;background:#0e1730;border-radius:6px;overflow:hidden;margin:6px 0}.bar>div{height:100%;background:linear-gradient(90deg,var(--ac2),var(--ac))}
-#zone{display:inline-block;padding:2px 10px;border-radius:8px;color:#04120d}
-.z0{background:#44516e;color:#fff!important}.z1{background:#7bd0ff}.z2{background:#2ee6a6}.z3{background:#ffd447}.z4{background:#ff9a3d}.z5{background:#ff5d6c}
-#stepinfo{background:var(--card2);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:15px;display:none}
-.pill{background:#0e1730;border-radius:20px;padding:3px 10px;font-size:12px;color:var(--mut)}
-.stat{font-size:14px;margin:6px 0;padding:8px 12px;border-radius:12px;background:var(--card)}
-.stat.ok{color:#04281d;background:var(--ac)}.stat.mid{color:#2b1c00;background:var(--warn)}.stat.bad{color:#fff;background:#b8202f}.stat.off{color:var(--mut)}
-#simTag{display:none;background:#b8202f;color:#fff;font-weight:700;text-align:center;border-radius:10px;padding:6px;margin:8px 0}
-.check{background:#13314a;border:1px solid var(--ac2);border-radius:var(--r);padding:10px 14px;margin:10px 0}
-.check ol{margin:6px 0;padding-left:20px;line-height:1.5;font-size:14px}
+.row>span:first-child{flex:1;min-width:0}
+.row .sub{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+
+/* ---------- controls ---------- */
+input[type=number],input[type=text],select{background:var(--fill);color:var(--tx);border:0;border-radius:8px;padding:7px 10px;font-size:17px;width:88px;height:36px;text-align:right;font-variant-numeric:tabular-nums;outline:none;-webkit-appearance:none;appearance:none}
+input[type=text]{width:140px}
+input:focus,select:focus{box-shadow:0 0 0 2px var(--blue)}
+select{width:auto;max-width:170px;color:var(--blue);background:transparent;padding-right:2px;text-align:right;text-align-last:right}
+input::placeholder{color:var(--mut)}
+/* iOS-style switch */
+input[type=checkbox]{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:51px;height:31px;margin:0;border-radius:16px;background:var(--fill2);transition:background .2s var(--ease);cursor:pointer}
+input[type=checkbox]::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .2s var(--ease)}
+input[type=checkbox]:checked{background:var(--blue)}
+input[type=checkbox]:checked::before{transform:translateX(20px)}
+input[type=checkbox]:focus-visible{box-shadow:0 0 0 2px var(--blue)}
+
+.btns{display:flex;gap:10px;margin:12px 0}
+button.b{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:var(--r);min-height:50px;padding:14px 16px;font-size:17px;font-weight:600;background:var(--fill);color:var(--blue);transition:transform .1s var(--ease),opacity .1s}
+button.b:active{transform:scale(.97);opacity:.85}
+button.go{background:var(--blue);color:#fff}
+button.stop{background:var(--red);color:#fff}
+button.sm{flex:none;min-height:44px;padding:10px 16px;font-size:15px;border-radius:22px;background:var(--blue-tint)}
+#bStart,#bPause,#bStop,#bResume{min-height:58px;font-size:19px;border-radius:16px}
+#bLock{width:58px;min-height:58px;padding:0;border-radius:16px;background:var(--fill);color:var(--tx)}
+#bPause{color:var(--tx)}
+.hold{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;--p:0}
+#bStop.hold{background:linear-gradient(90deg,var(--red-press) calc(var(--p)*100%),var(--red) 0)}
+/* list buttons (templates) */
+.lbtn{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px 0;background:none;border:0;border-bottom:.5px solid var(--sep);color:var(--blue);font-size:17px;text-align:left}
+.lbtn:last-child{border:0}
+.lbtn:active{opacity:.5}
+.lbtn .t{flex:1}.lbtn .sub{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.lbtn.danger{color:var(--red)}
+.chev{width:8px;height:14px;stroke:var(--mut);stroke-width:2;fill:none;flex:none}
+
+/* ---------- run view ---------- */
+#map{height:36vh;min-height:220px;border-radius:var(--r);margin:10px 0;background:var(--fill);overflow:hidden}
+.leaflet-container{font-family:var(--font)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+.tile{background:var(--card);border-radius:var(--r);padding:10px 14px 12px;overflow:hidden}
+.tile .l{font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .v{font-family:var(--num);font-size:32px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.01em;white-space:nowrap}
+.tile .u{font-family:var(--font);font-size:15px;font-weight:600;color:var(--mut);margin-left:4px;letter-spacing:0}
+.tile.big{grid-column:span 2;background:linear-gradient(135deg,#2E95FF,#0058E0);color:#fff}
+.tile.big .l,.tile.big .u{color:rgba(255,255,255,.82)}
+.tile.big .v{font-size:56px}
+#zone{display:inline-block;padding:2px 10px;border-radius:8px;color:#000;font-size:.8em;vertical-align:middle}
+.z0{background:var(--fill2);color:var(--tx)!important}.z1{background:#64D2FF}.z2{background:#34C759}.z3{background:#FFD60A}.z4{background:#FF9F0A}.z5{background:#FF453A;color:#fff!important}
+#stepinfo{background:var(--blue-tint);color:var(--tx);border-radius:var(--r);padding:12px 14px;margin:8px 0;font-size:16px;line-height:1.35;display:none}
+#stepinfo b{color:var(--blue)}
+.pill{background:var(--fill);border-radius:20px;padding:3px 10px;font-size:13px;font-weight:600;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.stat{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:20px;margin:8px 0;padding:12px 14px;border-radius:var(--r);background:var(--card);color:var(--tx)}
+.stat::before{content:"";flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#8E8E93}
+.stat.ok{background:var(--green-tint)}.stat.ok::before{background:var(--green)}
+.stat.mid{background:var(--orange-tint)}.stat.mid::before{background:var(--orange)}
+.stat.bad{background:var(--red-tint)}.stat.bad::before{background:var(--red)}
+.stat.off{color:var(--mut)}
+@media (prefers-reduced-motion:no-preference){.stat.off::before{animation:blink 1.2s ease-in-out infinite}@keyframes blink{50%{opacity:.3}}}
+#simTag{display:none;background:var(--orange-tint);color:var(--orange-tx);font-weight:700;font-size:13px;letter-spacing:.04em;text-align:center;border-radius:10px;padding:8px;margin:8px 0}
+.check{background:var(--card);border-radius:var(--r);padding:14px 16px 10px;margin:8px 0}
+.check .hd{display:flex;align-items:center;gap:8px;font-weight:600;color:var(--blue)}
+.check ol{margin:8px 0 4px;padding-left:20px;line-height:1.45;font-size:15px}
+.check li{margin:3px 0}
+
+/* ---------- plan ---------- */
+.step{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 0;border-bottom:.5px solid var(--sep)}
+.step:last-child{border:0}
+.step .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font:600 14px/28px var(--num);text-align:center}
+.step .t{flex:1;min-width:0}.step .t .sub{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.step button{flex:none;width:44px;height:44px;border:0;border-radius:22px;background:none;color:var(--red);display:flex;align-items:center;justify-content:center}
+.step button:active{background:var(--red-tint)}
+
+/* ---------- achievements ---------- */
+.lvl{display:flex;align-items:center;gap:14px}
+.lvl .ring{flex:none;width:56px;height:56px;border-radius:50%;background:var(--blue);color:#fff;font:700 22px/56px var(--num);text-align:center}
+.lvl .t{flex:1}.lvl b{font-size:20px}
+.bar{height:8px;background:var(--fill);border-radius:4px;overflow:hidden;margin:8px 0 4px}.bar>div{height:100%;border-radius:4px;background:var(--blue);transition:width .4s var(--ease)}
+.bar.done>div{background:var(--green)}
+.chal{padding:12px 0;border-bottom:.5px solid var(--sep)}.chal:last-child{border:0}
+.chal .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chal .ok{color:var(--green);display:inline-flex;vertical-align:-5px;margin-left:4px}
+#badges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:12px 8px}
+.badge{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 2px;font-size:12px;line-height:15px;text-align:center;color:var(--mut)}
+.badge svg{width:56px;height:62px}
+.badge.got{color:var(--tx);font-weight:500}
+.me{color:var(--blue);font-weight:700}
+.rank{display:inline-block;width:24px;color:var(--mut);font-variant-numeric:tabular-nums}
+.hrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:.5px solid var(--sep)}.hrow:last-child{border:0}
+.hrow .sub{color:var(--mut);font-size:14px;margin-top:3px;font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--mut);padding:40px 16px}
+.empty svg.i{width:44px;height:44px;color:var(--blue);margin-bottom:8px}
+
+/* ---------- overlays ---------- */
 .ovl{position:fixed;inset:0;z-index:3000;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;padding:16px max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 .ovl[hidden]{display:none}
-#lock{top:auto;background:rgba(11,18,32,.96);border-top:1px solid #22304f;padding-top:6px}
+#lock{top:auto;background:var(--bar);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-top:.5px solid var(--sep);padding-top:8px}
 body.locked main *{pointer-events:none}body.locked main{pointer-events:auto}
-#lock p{text-align:center;color:#fff;text-shadow:0 1px 3px #000;font-size:14px;margin:6px 0}
-#bUnlock{flex:none;min-height:64px;font-size:19px;background:linear-gradient(90deg,var(--ac) calc(var(--p)*100%),#1c2a45 0);color:#fff;border:2px solid var(--ac)}
-#dlg{background:rgba(0,0,0,.6);justify-content:center}
-#dlg .dbox{background:var(--card);border-radius:var(--r);padding:18px;font-size:18px;text-align:center}
+#lock p{display:flex;align-items:center;justify-content:center;gap:6px;color:var(--mut);font-size:13px;font-weight:500;margin:2px 0 8px}
+#lock p svg.i{width:15px;height:15px;stroke-width:2.2}
+#bUnlock{flex:none;min-height:64px;font-size:19px;border-radius:16px;color:#fff;background:linear-gradient(90deg,var(--blue-press) calc(var(--p)*100%),var(--blue) 0)}
+#dlg{background:var(--ovl);justify-content:center;align-items:center}
+#dlg .dbox{width:100%;max-width:320px;background:var(--elev);border-radius:16px;padding:20px 16px 16px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+#dlg .dbox p{font-size:19px;font-weight:600;margin:4px 0 16px}
+#dlg .dbox .btns{margin:0}
 #dlg .dbox button{min-height:56px}
-/* running mode */
-body.running #t-run>h1,body.running #bMap,body.running #hrBox,body.running nav{display:none}
+#dlgNo{color:var(--blue)}
+@media (prefers-reduced-motion:no-preference){#dlg:not([hidden]) .dbox{animation:pop .2s var(--ease)}@keyframes pop{from{transform:scale(.94);opacity:0}}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ---------- running mode: large, high-contrast ---------- */
+body.running #t-run>h1,body.running #t-run>.eyebrow,body.running #bMap,body.running #hrBox,body.running nav{display:none}
 body.running #map{height:26vh;min-height:150px}
-body.running .tile .v{font-size:38px}body.running .tile.big .v{font-size:60px}
-body.running .tile .l{font-size:14px;color:#c3d0ea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-body.running .tile[data-id=zone] .v{font-size:24px}body.running .tile .u{font-size:12px;margin-left:2px}
+body.running .tile .v{font-size:40px}body.running .tile.big .v{font-size:68px;line-height:1.05}
+body.running .tile .l{font-size:14px;color:var(--tx);opacity:.72}
+body.running .tile.big .l{color:#fff;opacity:.85}
+body.running .tile[data-id=zone] .v{font-size:26px}body.running .tile .u{font-size:13px;margin-left:3px}
 body.running main{padding-bottom:calc(130px + env(safe-area-inset-bottom))}
 /* running: values right under the map, status lines below the buttons */
-body.running #t-run{display:flex;flex-direction:column}
-body.running #simTag{order:0}body.running #stepinfo{order:1}body.running #map{order:2;margin-top:6px}body.running #tiles{order:3}
-body.running #runBtns{order:4}body.running #gpsInfo{order:5}body.running #wakeInfo{order:6}body.running #sayRow{order:7}body.running #hrBox,body.running #resumeRow{order:8}
-body.running .stat{font-size:12px;padding:5px 10px}
+body.running #t-run{display:flex;flex-direction:column;padding-top:8px}
+body.running #simTag{order:0}body.running #stepinfo{order:1}body.running #map{order:2;margin-top:6px}body.running #tiles{order:4}
+body.running #runBtns{order:3}body.running #gpsInfo{order:5}body.running #wakeInfo{order:6}body.running #sayRow{order:7}body.running #hrBox,body.running #resumeRow{order:8}
+body.running .stat{font-size:13px;line-height:18px;padding:8px 12px;margin:4px 0}
+body.running .stat::before{width:8px;height:8px;margin-top:5px}
+/* review fixes */h1{font-size:min(34px,9vw)}#map{isolation:isolate}body.running .tile[data-id=time] .v{font-size:min(40px,9vw)}body.running #bPause,body.running #bLock{background:var(--card);box-shadow:0 0 0 1px var(--sep)}body.running .tile .u{font-size:15px;color:var(--tx);opacity:.75}body.running .stat{font-size:15px;color:var(--tx)}#lock{background:var(--bg)}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gMedal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5AB0FF"/><stop offset="1" stop-color="#0055D4"/></linearGradient>
+    <linearGradient id="gRib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0A6CFF"/><stop offset="1" stop-color="#003E9E"/></linearGradient>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></symbol>
+    <symbol id="i-plan" viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16.5" rx="3"/><path d="M3.5 9h17M8 2.5v3M16 2.5v3M7.5 13h2M11 13h2M14.5 13h2M7.5 16.5h2M11 16.5h2"/></symbol>
+    <symbol id="i-medal" viewBox="0 0 24 24"><path d="M8 2.8l2.6 6M16 2.8l-2.6 6"/><circle cx="12" cy="15" r="6"/><path d="M12 12.3l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z"/></symbol>
+    <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3.8 12a8.2 8.2 0 1 0 2.4-5.8"/><path d="M3.5 3.8v3.6h3.6"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/><path d="M4 12h3.5M11.5 12H20"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12.3l2.7 2.7L16.2 9.5"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.8" cy="6.5" r=".9"/><circle cx="4.8" cy="12" r=".9"/><circle cx="4.8" cy="17.5" r=".9"/></symbol>
+    <symbol id="i-speak" viewBox="0 0 24 24"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M3.5 6.5l5.5-2.5 6 2.5 5.5-2.5v13.5L15 20l-6-2.5-5.5 2.5z"/><path d="M9 4v13.5M15 6.5V20"/></symbol>
+  </defs>
+</svg>
 <main>
 <section class="tab on" id="t-run">
-  <h1>Lauf</h1>
-  <div id="simTag">SIMULATION – kein echtes GPS</div>
+  <p class="eyebrow">Lauf</p>
+  <h1>Alltagszehnkampf</h1>
+  <div id="simTag">SIMULATION – KEIN ECHTES GPS</div>
   <div id="stepinfo"></div>
   <div id="map"></div>
   <p class="stat off" id="gpsInfo">GPS: sucht …</p>
@@ -99,47 +228,50 @@ body.running .stat{font-size:12px;padding:5px 10px}
     <button class="b go" id="bStart">Start</button>
     <button class="b" id="bPause" style="display:none">Pause</button>
     <button class="b stop hold" id="bStop" style="display:none">Ende</button>
-    <button class="b sm" id="bLock" style="display:none" aria-label="Sperren">🔒</button>
+    <button class="b sm" id="bLock" style="display:none" aria-label="Sperren"><svg class="i"><use href="#i-lock"/></svg></button>
   </div>
   <div class="grid" id="tiles"></div>
   <div id="hrBox">
   <h2>Puls</h2>
   <div class="card">
-    <div class="row"><span>Puls von Hand (Prototyp)</span>
-      <span><button class="b sm" id="hrM">−</button> <input type="number" id="hrIn" value="0" min="0" max="230" style="width:72px"> <button class="b sm" id="hrP">+</button></span></div>
-    <p class="note">Im Browser kommt der Puls nicht automatisch von der Apple Watch oder den AirPods. Das geht erst mit der nativen App. Die Zone rechnet trotzdem mit.</p>
+    <div class="row"><span>Puls von Hand<span class="sub">Prototyp</span></span>
+      <span style="display:flex;gap:6px;align-items:center"><button class="b sm" id="hrM" aria-label="Puls weniger">−</button> <input type="number" id="hrIn" value="0" min="0" max="230" inputmode="numeric" style="width:64px;text-align:center"> <button class="b sm" id="hrP" aria-label="Puls mehr">+</button></span></div>
   </div>
+  <p class="note">Im Browser kommt der Puls nicht automatisch von der Apple Watch oder den AirPods. Das geht erst mit der nativen App. Die Zone rechnet trotzdem mit.</p>
   </div>
   <div class="btns" id="sayRow"><button class="b sm" id="bSay">Jetzt ansagen</button><button class="b sm" id="bMap">Karte: Satellit</button></div>
 </section>
 
 <section class="tab" id="t-plan">
-  <h1>Training planen</h1>
+  <h1>Training</h1>
   <div class="card">
-    <div class="row"><span>Ziel-Distanz (km, 0 = frei)</span><input type="number" id="goalKm" min="0" step="0.5"></div>
-    <div class="row"><span>Wiederholungen der Abschnitte</span><input type="number" id="reps" min="1" max="30" value="1"></div>
+    <div class="row"><span>Ziel-Distanz<span class="sub">km, 0 = frei</span></span><input type="number" id="goalKm" min="0" step="0.5" inputmode="decimal"></div>
+    <div class="row"><span>Wiederholungen</span><input type="number" id="reps" min="1" max="30" value="1" inputmode="numeric"></div>
   </div>
   <h2>Abschnitte</h2>
-  <div id="steps"></div>
+  <div class="card" id="steps"></div>
   <h2>Abschnitt hinzufügen</h2>
   <div class="card">
     <div class="row"><span>Name</span><input type="text" id="sLabel" value="Schnell"></div>
     <div class="row"><span>Art</span><select id="sKind"><option value="time">Zeit (Min.)</option><option value="dist">Distanz (m)</option></select></div>
-    <div class="row"><span>Länge</span><input type="number" id="sVal" value="3" step="0.5" min="0.1"></div>
-    <div class="row"><span>Ziel-Puls von / bis (optional)</span><span><input type="number" id="sLo" placeholder="von" style="width:62px"> <input type="number" id="sHi" placeholder="bis" style="width:62px"></span></div>
-    <div class="btns"><button class="b sm" id="sAdd">Hinzufügen</button></div>
+    <div class="row"><span>Länge</span><input type="number" id="sVal" value="3" step="0.5" min="0.1" inputmode="decimal"></div>
+    <div class="row"><span>Ziel-Puls<span class="sub">von / bis, optional</span></span><span style="display:flex;gap:6px"><input type="number" id="sLo" placeholder="von" inputmode="numeric" style="width:64px"><input type="number" id="sHi" placeholder="bis" inputmode="numeric" style="width:64px"></span></div>
   </div>
-  <div class="btns"><button class="b sm" id="pre1">Vorlage: 5×(3 Min schnell, 2 Min locker)</button></div>
-  <div class="btns"><button class="b sm" id="pre2">Vorlage: 6×(400 m schnell, 200 m locker)</button></div>
-  <div class="btns"><button class="b sm" id="pre3">Vorlage: 4×5 Min im Puls-Zielbereich</button></div>
-  <div class="btns"><button class="b sm" id="preClr">Plan leeren</button></div>
+  <div class="btns"><button class="b go" id="sAdd">Hinzufügen</button></div>
+  <h2>Vorlagen</h2>
+  <div class="card">
+    <button class="lbtn" id="pre1"><span class="t">5 × (3 Min schnell, 2 Min locker)<span class="sub">Intervalle nach Zeit</span></span><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></button>
+    <button class="lbtn" id="pre2"><span class="t">6 × (400 m schnell, 200 m locker)<span class="sub">Intervalle nach Strecke</span></span><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></button>
+    <button class="lbtn" id="pre3"><span class="t">4 × 5 Min im Puls-Zielbereich<span class="sub">75–85 % vom Maximalpuls</span></span><svg class="chev" viewBox="0 0 8 14"><path d="M1 1l6 6-6 6"/></svg></button>
+    <button class="lbtn danger" id="preClr"><span class="t">Plan leeren</span></button>
+  </div>
   <p class="note">Beim Start im Reiter „Lauf“ führt dich der Plan: Er sagt jeden Abschnitt an und meldet, wenn der Puls außerhalb des Zielbereichs liegt.</p>
 </section>
 
 <section class="tab" id="t-set">
   <h1>Einstellungen</h1>
   <div class="check">
-    <b>Vor dem Lauf</b>
+    <div class="hd"><svg class="i" style="width:20px;height:20px"><use href="#i-check"/></svg>Vor dem Lauf</div>
     <ol>
       <li>iPhone: Einstellungen → Anzeige &amp; Helligkeit → Automatische Sperre → <b>Nie</b>.</li>
       <li>Stromsparmodus <b>aus</b>.</li>
@@ -153,35 +285,35 @@ body.running .stat{font-size:12px;padding:5px 10px}
   <div class="card">
     <div class="row"><span>Ansagen an</span><input type="checkbox" id="voiceOn"></div>
     <div class="row"><span>Abstand nach</span><select id="annMode"><option value="dist">Strecke (km)</option><option value="time">Zeit (Min.)</option></select></div>
-    <div class="row"><span>Alle</span><input type="number" id="annEvery" min="0.1" step="0.1"></div>
+    <div class="row"><span>Alle</span><input type="number" id="annEvery" min="0.1" step="0.1" inputmode="decimal"></div>
   </div>
-  <p class="note">Das wird angesagt:</p>
+  <h2>Das wird angesagt</h2>
   <div class="card" id="annList"></div>
   <h2>Anzeige im Lauf</h2>
   <div class="card" id="showList"></div>
   <p class="note">Puls, Ø Puls und Zone erscheinen erst, wenn ein Puls eingetragen ist.</p>
   <h2>Puls</h2>
-  <div class="card"><div class="row"><span>Maximalpuls</span><input type="number" id="maxHr" min="120" max="230"></div></div>
+  <div class="card"><div class="row"><span>Maximalpuls</span><input type="number" id="maxHr" min="120" max="230" inputmode="numeric"></div></div>
   <h2>Test</h2>
-  <div class="card"><div class="row"><span>Simulierter Lauf (ohne GPS)</span><input type="checkbox" id="sim"></div></div>
+  <div class="card"><div class="row"><span>Simulierter Lauf<span class="sub">ohne GPS</span></span><input type="checkbox" id="sim"></div></div>
   <p class="note">Simulation: läuft einen Kreis mit Tempo und Puls aus dem Computer. Zum Ausprobieren der Ansagen und des Plans. Für den echten Lauf ausschalten.</p>
-  <p class="note" id="ver">Version: 12.12.2026, 02:38 Uhr</p>
+  <p class="note" id="ver">Alltagszehnkampf · Version: 12.12.2026, 11:30 Uhr</p>
 </section>
 
 <section class="tab" id="t-ach">
   <h1>Erfolge</h1>
-  <div class="card" style="padding:14px">
-    <div style="display:flex;justify-content:space-between"><b id="lvl">Level 1</b><span class="pill" id="xp">0 XP</span></div>
+  <div class="card" style="padding:16px">
+    <div class="lvl"><div class="ring" id="lvlN">1</div><div class="t"><div style="display:flex;justify-content:space-between;align-items:center"><b id="lvl">Level 1</b><span class="pill" id="xp">0 XP</span></div>
     <div class="bar"><div id="xpbar" style="width:0%"></div></div>
-    <div class="note" id="streak"></div>
+    <div class="note" id="streak" style="margin:4px 0 0"></div></div></div>
   </div>
   <h2>Challenges dieser Woche</h2>
-  <div id="chal"></div>
+  <div class="card" id="chal"></div>
   <h2>Abzeichen</h2>
-  <div id="badges"></div>
-  <h2>Community (Beispieldaten)</h2>
+  <div class="card" id="badges"></div>
+  <h2>Community</h2>
   <div class="card" id="board"></div>
-  <p class="note">Die Community ist hier nur ein Entwurf mit erfundenen Beispiel-Läufern. Echte Mitglieder, Gruppen und Freunde brauchen einen Server und kommen in der nächsten Stufe.</p>
+  <p class="note">Beispieldaten: Die Community ist hier nur ein Entwurf mit erfundenen Beispiel-Läufern. Echte Mitglieder, Gruppen und Freunde brauchen einen Server und kommen in der nächsten Stufe.</p>
 </section>
 
 <section class="tab" id="t-his">
@@ -190,19 +322,19 @@ body.running .stat{font-size:12px;padding:5px 10px}
 </section>
 </main>
 <nav>
-  <button data-t="run" class="on"><b>🏃</b>Lauf</button>
-  <button data-t="plan"><b>📋</b>Training</button>
-  <button data-t="ach"><b>🏆</b>Erfolge</button>
-  <button data-t="his"><b>🗓️</b>Läufe</button>
-  <button data-t="set"><b>⚙️</b>Einstellungen</button>
+  <button data-t="run" class="on"><svg class="i"><use href="#i-route"/></svg>Lauf</button>
+  <button data-t="plan"><svg class="i"><use href="#i-plan"/></svg>Training</button>
+  <button data-t="ach"><svg class="i"><use href="#i-medal"/></svg>Erfolge</button>
+  <button data-t="his"><svg class="i"><use href="#i-hist"/></svg>Läufe</button>
+  <button data-t="set"><svg class="i"><use href="#i-set"/></svg>Einstellungen</button>
 </nav>
 
 <div class="ovl" id="lock" hidden>
-  <p>Gesperrt – schützt vor Fehltippern</p>
+  <p><svg class="i"><use href="#i-lock"/></svg>Gesperrt – schützt vor Fehltippern</p>
   <button class="b hold" id="bUnlock">Halten zum Entsperren</button>
 </div>
 <div class="ovl" id="dlg" hidden>
-  <div class="dbox"><p id="dlgT">Lauf beenden?</p>
+  <div class="dbox" role="alertdialog" aria-labelledby="dlgT"><p id="dlgT">Lauf beenden?</p>
     <div class="btns"><button class="b" id="dlgNo">Weiterlaufen</button><button class="b stop" id="dlgYes">Beenden</button></div></div>
 </div>
 
@@ -231,7 +363,7 @@ const METRICS=[
  ['kmPace','Tempo laufender km'],
  ['hr','Aktueller Puls'],['avgHr','Durchschnittspuls'],['zone','Herzfrequenzzone']];
 const HR_IDS=['hr','avgHr','zone'];
-const SHORT={curPace:'Tempo',avgPace:'Ø Tempo',curSpeed:'Geschwindigkeit',avgSpeed:'Ø Geschwindigkeit',splitPace:'Tempo letzter km',splitSpeed:'km/h letzter km',kmPace:'Tempo dieser km',hr:'Puls',avgHr:'Ø Puls',zone:'Pulszone'}; // tile labels
+const SHORT={curPace:'Tempo',avgPace:'Ø Tempo',curSpeed:'Geschwindigkeit',avgSpeed:'Ø Geschwindigkeit',splitPace:'Tempo letzter km',splitSpeed:'km/h letzter km',kmPace:'Tempo aktueller km',hr:'Puls',avgHr:'Ø Puls',zone:'Pulszone'}; // tile labels
 const ZN=['–','Erholung','Grundlage','Tempo','Schwelle','Maximal'];
 
 /* ---------- state ---------- */
@@ -247,7 +379,7 @@ const pad=n=>String(n).padStart(2,'0');
 function fmtT(s){s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+pad(m):m)+':'+pad(s%60)}
 function paceOf(ms){if(!(ms>0.3))return null;return 1000/ms}
 function fmtPace(sk){if(!sk||sk>3599)return '–';let m=Math.floor(sk/60),s=Math.round(sk%60);if(s===60){m++;s=0}return m+':'+pad(s)}
-function sayPace(sk){if(!sk||sk>3599)return 'unbekannt';let m=Math.floor(sk/60),s=Math.round(sk%60);if(s===60){m++;s=0}return m+' Minuten '+s+' Sekunden pro Kilometer'}
+function sayPace(sk){if(!sk||sk>3599)return 'unbekannt';let m=Math.floor(sk/60),s=Math.round(sk%60);if(s===60){m++;s=0}return m+(m===1?' Minute ':' Minuten ')+s+(s===1?' Sekunde':' Sekunden')+' pro Kilometer'}
 function sayDur(s){s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
   const p=[];if(h)p.push(h+(h===1?' Stunde':' Stunden'));if(m)p.push(m+(m===1?' Minute':' Minuten'));if(r&&!h||!p.length)p.push(r+(r===1?' Sekunde':' Sekunden'));return p.join(' ')}
 const kmh=ms=>(ms*3.6).toFixed(1).replace('.',',');
@@ -356,8 +488,8 @@ function initMap(){
     layerSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri World Imagery'});
     layerStr=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
     (cfg.sat?layerSat:layerStr).addTo(map);
-    line=L.polyline([],{color:'#2ee6a6',weight:5}).addTo(map);
-    dot=L.circleMarker([52.52,13.405],{radius:8,color:'#fff',weight:3,fillColor:'#4da3ff',fillOpacity:1}).addTo(map);
+    line=L.polyline([],{color:'#0A84FF',weight:5,opacity:.95,lineCap:'round',lineJoin:'round'}).addTo(map);
+    dot=L.circleMarker([52.52,13.405],{radius:8,color:'#fff',weight:3,fillColor:'#007AFF',fillOpacity:1}).addTo(map);
     mapOk=true;
   }catch(e){console.warn('Karte nicht verfügbar',e);mapOk=false;$('#map').innerHTML='<p class="note" style="padding:14px">Karte nicht verfügbar. Die Messung läuft trotzdem.</p>';$('#map').style.minHeight='0';$('#map').style.height='auto'}
   $('#bMap').textContent='Karte: '+(cfg.sat?'Satellit':'Straße');
@@ -404,7 +536,7 @@ function showGps(){
   if(age>15000){el.className='stat bad';el.textContent='GPS: kein Signal seit '+Math.round(age/1000)+' s';return}
   const c=gpsColor(a);el.className='stat '+c;
   el.textContent='GPS: '+(c==='ok'?'gut':c==='mid'?'mittel':'schwach')+' (± '+a+' m)'+(c==='ok'?' – bereit':'')+
-    (a>100?' – Bitte iPhone-Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites (bzw. Lauf) → „Genauer Standort“ einschalten.':'');
+    (a>100?' – Bitte iPhone-Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites (bzw. Alltagszehnkampf) → „Genauer Standort“ einschalten.':'');
 }
 function onPos(p){
   const c=p.coords,now=Date.now();
@@ -414,7 +546,7 @@ function onPos(p){
   addPt(c.latitude,c.longitude,c.accuracy,now); // Date.now() instead of p.timestamp
 }
 function onGpsErr(e){const el=$('#gpsInfo');
-  if(e&&e.code===1){el.className='stat bad';el.textContent='GPS-Fehler: Standort nicht erlaubt. Bitte Standort für Safari bzw. die Lauf-App erlauben.'}
+  if(e&&e.code===1){el.className='stat bad';el.textContent='GPS-Fehler: Standort nicht erlaubt. Bitte Standort für Safari bzw. Alltagszehnkampf erlauben.'}
   else if(!lastFix){el.className='stat off';el.textContent='GPS: sucht … ('+(e&&e.message||'kein Signal')+')'}}
 function watchGps(){
   if(!navigator.geolocation){$('#gpsInfo').textContent='GPS: nicht verfügbar';return}
@@ -445,7 +577,7 @@ function stopSim(){if(simTimer){clearInterval(simTimer);simTimer=null}}
 
 /* ---------- wake lock ---------- */
 function wakeUi(ok){const el=$('#wakeInfo');if(!S){el.style.display='none';return}el.style.display='';
-  if(ok){el.className='stat ok';el.textContent='Bildschirm bleibt an ✓'}
+  if(ok){el.className='stat ok';el.textContent='Bildschirm bleibt an'}
   else{el.className='stat bad';el.textContent='Achtung: Bildschirm kann ausgehen. Bitte: Einstellungen → Anzeige & Helligkeit → Automatische Sperre → Nie.'}}
 async function keepAwake(){
   if(!S)return;
@@ -471,7 +603,7 @@ function setRunUi(on){
   document.body.classList.toggle('running',on);
   $('#bStart').style.display=on?'none':'';$('#bPause').style.display=on?'':'none';$('#bStop').style.display=on?'':'none';$('#bLock').style.display=on?'':'none';
   $('#simTag').style.display=on&&S&&S.sim?'block':'none';
-  if(on){$('#resumeRow').style.display='none';show('run')}
+  if(on){$('#resumeRow').style.display='none';show('run');$('main').scrollTop=0}
   else{$('#stepinfo').style.display='none';$('#wakeInfo').style.display='none';$('#bPause').textContent='Pause'}
   buildTiles();
   setTimeout(()=>mapDo(()=>map.invalidateSize()),60);
@@ -644,9 +776,9 @@ window.addEventListener('pagehide',saveRun);
 function renderPlan(){
   $('#goalKm').value=cfg.plan.goalKm;$('#reps').value=cfg.plan.reps;
   const box=$('#steps');box.innerHTML='';
-  if(!cfg.plan.steps.length)box.innerHTML='<p class="note">Noch kein Plan. Ohne Plan läufst du frei.</p>';
+  if(!cfg.plan.steps.length)box.innerHTML='<div class="row" style="color:var(--mut)">Noch kein Plan. Ohne Plan läufst du frei.</div>';
   cfg.plan.steps.forEach((s,i)=>{const d=document.createElement('div');d.className='step';
-    d.innerHTML='<span>'+(i+1)+'. '+esc(s.label)+' · '+(s.kind==='time'?sayDur(s.val):esc(s.val)+' m')+(s.hrLo&&s.hrHi?' · Puls '+esc(s.hrLo)+'–'+esc(s.hrHi):'')+'</span><button class="b sm" data-i="'+i+'">✕</button>';
+    d.innerHTML='<span class="n">'+(i+1)+'</span><span class="t">'+esc(s.label)+'<span class="sub">'+(s.kind==='time'?sayDur(s.val):esc(s.val)+' m')+(s.hrLo&&s.hrHi?' · Puls '+esc(s.hrLo)+'–'+esc(s.hrHi):'')+'</span></span><button data-i="'+i+'" aria-label="Abschnitt '+(i+1)+' entfernen"><svg class="i"><use href="#i-minus"/></svg></button>';
     box.appendChild(d)});
   box.querySelectorAll('button').forEach(b=>b.onclick=()=>{cfg.plan.steps.splice(+b.dataset.i,1);save();renderPlan()});
 }
@@ -677,10 +809,22 @@ $('#maxHr').onchange=e=>{cfg.maxHr=Math.max(120,Math.min(230,+e.target.value||19
 $('#sim').onchange=e=>{cfg.sim=e.target.checked;save()};
 
 /* ---------- gamification ---------- */
+// medal glyphs: short text or a line path (24x24 box)
+const GL={flame:'M12 3.5c.6 3-2.8 4.6-2.8 8a2.8 2.8 0 0 0 5.6 0c0-1.2-.6-2-.6-2 2 1 3.3 3 3.3 5.2A5.5 5.5 0 0 1 12 20.2a5.5 5.5 0 0 1-5.5-5.5c0-5 5.5-6.4 5.5-11.2z',
+  watch:'M12 20.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM12 10v3.5l2.2 1.4M10 3h4M12 3v3.5',
+  bolt:'M13.2 3L6 13.2h5.2L10.8 21 18 10.8h-5.2z',star:'M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.6-5.1-2.7-5.1 2.7 1-5.6-4.1-4 5.7-.8z'};
+function medal(g,got){
+  const inner=g.length>3&&GL[g]?'<g transform="translate(16 22) scale(1)" fill="none" stroke="'+(got?'#fff':'currentColor')+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+GL[g]+'"/></g>'
+    :'<text x="28" y="40" text-anchor="middle" font-family="ui-rounded,SF Pro Rounded,-apple-system,sans-serif" font-weight="800" font-size="'+(g.length>2?14:g.length>1?17:20)+'" fill="'+(got?'#fff':'currentColor')+'">'+esc(g)+'</text>';
+  return '<svg viewBox="0 0 56 62" aria-hidden="true">'+
+    (got?'<path d="M17 2h9l4 14h-9zM39 2h-9l-4 14h9z" fill="url(#gRib)"/><circle cx="28" cy="34" r="22" fill="url(#gMedal)"/><circle cx="28" cy="34" r="17.5" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>'
+        :'<path d="M17 2h9l4 14h-9zM39 2h-9l-4 14h9z" fill="currentColor" opacity=".18"/><circle cx="28" cy="34" r="22" fill="currentColor" opacity=".12"/><circle cx="28" cy="34" r="17.5" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="1.5" stroke-dasharray="3 3"/>')+
+    inner+'</svg>';
+}
 const BADGES=[
- ['🥾','Erster Lauf',()=>hist.length>=1],['📏','5 km am Stück',()=>hist.some(h=>h.dist>=5000)],['🚀','10 km am Stück',()=>hist.some(h=>h.dist>=10000)],
- ['🔁','5 Läufe',()=>hist.length>=5],['🔥','3 Tage in Folge',()=>streak()>=3],['⏱️','Intervalltraining',()=>hist.some(h=>h.plan)],
- ['🌍','50 km gesamt',()=>total()>=50000],['⚡','Tempo unter 5:00',()=>hist.some(h=>h.dist>=1000&&1000/h.avg<300)],['🏅','Level 5',()=>level().n>=5]];
+ ['1','Erster Lauf',()=>hist.length>=1],['5','5 km am Stück',()=>hist.some(h=>h.dist>=5000)],['10','10 km am Stück',()=>hist.some(h=>h.dist>=10000)],
+ ['5×','5 Läufe',()=>hist.length>=5],['flame','3 Tage in Folge',()=>streak()>=3],['watch','Intervalltraining',()=>hist.some(h=>h.plan)],
+ ['50','50 km gesamt',()=>total()>=50000],['bolt','Tempo unter 5:00',()=>hist.some(h=>h.dist>=1000&&1000/h.avg<300)],['star','Level 5',()=>level().n>=5]];
 const total=()=>hist.reduce((a,h)=>a+h.dist,0);
 function level(){const n=Math.floor(Math.sqrt(prof.xp/50))+1;const lo=50*(n-1)**2,hi=50*n**2;return{n,p:(prof.xp-lo)/(hi-lo)}}
 function streak(){const ds=new Set(prof.days);let s=0;const d=new Date();d.setHours(12,0,0,0);
@@ -688,20 +832,20 @@ function streak(){const ds=new Set(prof.days);let s=0;const d=new Date();d.setHo
   while(ds.has(dayKey(d))){s++;d.setDate(d.getDate()-1)}return s}
 function weekRuns(){const w=Date.now()-7*864e5;return hist.filter(h=>new Date(h.date).getTime()>=w)}
 function renderAch(){
-  const L=level();$('#lvl').textContent='Level '+L.n;$('#xp').textContent=prof.xp+' XP';$('#xpbar').style.width=Math.round(L.p*100)+'%';
-  $('#streak').textContent='Serie: '+streak()+' Tage in Folge · Gesamt: '+(total()/1000).toFixed(1).replace('.',',')+' km';
+  const L=level();$('#lvl').textContent='Level '+L.n;$('#lvlN').textContent=L.n;$('#xp').textContent=prof.xp+' XP';$('#xpbar').style.width=Math.round(L.p*100)+'%';
+  const sn=streak();$('#streak').textContent='Serie: '+sn+(sn===1?' Tag':' Tage')+' in Folge · Gesamt: '+(total()/1000).toFixed(1).replace('.',',')+' km';
   const wr=weekRuns(),wk=wr.reduce((a,h)=>a+h.dist,0)/1000;
   const ch=[['20 km in dieser Woche',Math.min(1,wk/20),wk.toFixed(1).replace('.',',')+' / 20 km'],['3 Läufe in dieser Woche',Math.min(1,wr.length/3),wr.length+' / 3'],['1 Intervalltraining',wr.some(h=>h.plan)?1:0,wr.some(h=>h.plan)?'geschafft':'offen']];
-  $('#chal').innerHTML=ch.map(c=>'<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between"><span>'+esc(c[0])+(c[1]>=1?' ✅':'')+'</span><span class="pill">'+esc(c[2])+'</span></div><div class="bar"><div style="width:'+Math.round(c[1]*100)+'%"></div></div></div>').join('');
-  $('#badges').innerHTML=BADGES.map(b=>'<div class="badge '+(b[2]()?'got':'')+'"><i>'+b[0]+'</i>'+esc(b[1])+'</div>').join('');
+  $('#chal').innerHTML=ch.map(c=>'<div class="chal"><div class="top"><span>'+esc(c[0])+(c[1]>=1?'<span class="ok" aria-label="geschafft"><svg class="i" style="width:20px;height:20px"><use href="#i-check"/></svg></span>':'')+'</span><span class="pill">'+esc(c[2])+'</span></div><div class="bar'+(c[1]>=1?' done':'')+'"><div style="width:'+Math.round(c[1]*100)+'%"></div></div></div>').join('');
+  $('#badges').innerHTML=BADGES.map(b=>{const g=b[2]();return '<div class="badge '+(g?'got':'')+'">'+medal(b[0],g)+esc(b[1])+'</div>'}).join('');
   const others=[['Anna (Beispiel)',38.2],['Ben (Beispiel)',27.5],['Clara (Beispiel)',16.9],['Dario (Beispiel)',9.4]];
   const me=['Du',wk];const all=others.concat([me]).sort((a,b)=>b[1]-a[1]);
-  $('#board').innerHTML=all.map((r,i)=>'<div class="row"><span>'+(i+1)+'. '+(r[0]==='Du'?'<b>Du</b>':esc(r[0]))+'</span><span>'+r[1].toFixed(1).replace('.',',')+' km</span></div>').join('');
+  $('#board').innerHTML=all.map((r,i)=>'<div class="row"><span><span class="rank">'+(i+1)+'</span>'+(r[0]==='Du'?'<span class="me">Du</span>':esc(r[0]))+'</span><span class="'+(r[0]==='Du'?'me':'')+'" style="font-variant-numeric:tabular-nums">'+r[1].toFixed(1).replace('.',',')+' km</span></div>').join('');
 }
 function renderHist(){
   const box=$('#hist');
-  if(!hist.length){box.innerHTML='<p class="note">Noch keine Läufe gespeichert.</p>';return}
-  box.innerHTML=hist.map(h=>{const d=new Date(h.date);return '<div class="card" style="padding:12px 14px"><div style="display:flex;justify-content:space-between"><b>'+d.toLocaleDateString('de-DE')+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+'</b><span class="pill">+'+esc(h.xp)+' XP</span></div><div class="note">'+(h.dist/1000).toFixed(2).replace('.',',')+' km · '+fmtT(h.time)+' · Ø '+fmtPace(paceOf(h.avg))+' min/km'+(h.ahr>0?' · Ø Puls '+Math.round(h.ahr):'')+(h.plan?' · Training':'')+'</div></div>'}).join('');
+  if(!hist.length){box.innerHTML='<div class="empty"><svg class="i"><use href="#i-route"/></svg><div>Noch keine Läufe gespeichert.</div></div>';return}
+  box.innerHTML='<div class="card">'+hist.map(h=>{const d=new Date(h.date);return '<div class="hrow"><div><b style="font-family:var(--num);font-size:22px">'+(h.dist/1000).toFixed(2).replace('.',',')+' km</b><div class="sub">'+d.toLocaleDateString('de-DE')+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' · '+fmtT(h.time)+' · Ø '+fmtPace(paceOf(h.avg))+' min/km'+(h.ahr>0?' · Ø Puls '+Math.round(h.ahr):'')+(h.plan?' · Training':'')+'</div></div><span class="pill">+'+esc(h.xp)+' XP</span></div>'}).join('')+'</div>';
 }
 
 /* ---------- tabs ---------- */
